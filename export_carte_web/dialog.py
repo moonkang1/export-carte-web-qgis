@@ -996,7 +996,7 @@ class DialogueExport(QDialog):
             it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
             exporte = p.get('exporter', visible) if p else visible
             it.setCheckState(self.COL_NOM, Qt.Checked if exporte else Qt.Unchecked)
-            it.setCheckState(self.COL_VISIBLE, Qt.Checked if p.get('visible', visible or not p) else Qt.Unchecked)
+            it.setCheckState(self.COL_VISIBLE, Qt.Checked if p.get('visible', visible) else Qt.Unchecked)
             self.arbre.addTopLevelItem(it)
             if exporter.est_vecteur(c):
                 it.setCheckState(self.COL_POPUP, Qt.Checked if p.get('popup', True) else Qt.Unchecked)

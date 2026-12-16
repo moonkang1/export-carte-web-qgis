@@ -148,6 +148,7 @@ details.grp > summary .grp-cb { margin: 0 3px 0 2px; vertical-align: -2px; }
   font-family: var(--police); white-space: nowrap;
 }
 .leaflet-tooltip.etiquette::before { display: none; }
+.leaflet-tooltip.etiquette.etq-cachee { visibility: hidden; }
 
 /* Messages de chargement et d'erreur */
 .message-carte {
@@ -251,13 +252,13 @@ body.sombre #carte { background: #202020; }
 .rail-btn:hover { color: var(--texte); background: rgba(127,127,127,0.08); }
 .rail-btn.actif { color: var(--principale-fonce); border-left-color: var(--principale); background: var(--surface); font-weight: 500; }
 body.sombre .rail-btn.actif { color: var(--principale); }
-.barre-contenu { width: 320px; display: flex; flex-direction: column; min-height: 0; transition: width .25s ease; overflow: hidden; }
+.barre-contenu { width: 340px; display: flex; flex-direction: column; min-height: 0; transition: width .25s ease; overflow: hidden; }
 .barre.repliee .barre-contenu { width: 0; }
 .barre-tete { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 8px 14px; border-bottom: 1px solid var(--bord); }
 .barre-titre { font-weight: 700; font-size: 15px; white-space: nowrap; }
 .barre-fermer { border: none; background: none; color: var(--gris); cursor: pointer; padding: 2px; border-radius: 4px; }
 .barre-fermer:hover { color: var(--texte); background: var(--surface-2); }
-.barre-corps { flex: 1 1 auto; overflow-y: auto; padding: 8px 10px 14px 12px; min-width: 300px; }
+.barre-corps { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 8px 10px 14px 12px; min-width: 320px; box-sizing: border-box; }
 .bouton-barre { display: none; }
 
 /* Composants placés dans le panneau latéral : sans cadre ni titre */
@@ -391,3 +392,13 @@ body.sombre select, body.sombre input[type=search], body.sombre input[type=text]
 .leaflet-top .panneau-corps { max-height: 42vh; }
 .leaflet-bottom .legende-corps { max-height: 30vh; }
 .leaflet-bottom .graphiques-zone { max-height: 22vh; }
+
+/* Écran : rien ne déborde sur les côtés (téléphone) */
+@media screen { html, body { overflow: hidden; } }
+
+/* Thème sombre : bandeau, outils et liens lisibles */
+body.sombre .entete { background: var(--surface); color: var(--texte); border-bottom-color: var(--bord); }
+body.sombre .barre-outils a.btn-outil { color: #7CC4F5 !important; }
+body.sombre .barre-outils a.btn-outil.actif { color: #FFFFFF !important; }
+body.sombre .leaflet-control-attribution a, body.sombre .pied a { color: #7CC4F5; }
+body.sombre .leaflet-control-scale-line { background: rgba(43, 43, 43, 0.8); color: var(--texte); border-color: var(--gris); }

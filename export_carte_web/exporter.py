@@ -7,6 +7,7 @@
 import json
 import math
 import os
+import re
 from datetime import date
 
 from qgis.PyQt.QtCore import Qt, QPointF, QSize, QBuffer, QByteArray, QIODevice, QDate, QDateTime, QTime, QVariant
@@ -159,7 +160,7 @@ def valeur_json(v):
     if isinstance(v, float):
         return None if (math.isnan(v) or math.isinf(v)) else v
     if isinstance(v, str):
-        return v
+        return reparer_accents(v)
     if isinstance(v, QDateTime):
         return v.toString('yyyy-MM-dd HH:mm') if v.isValid() else None
     if isinstance(v, QDate):
@@ -419,10 +420,30 @@ def lire_etiquettes(couche):
 
 
 # ------------------------------------------------------------------ export
+CHAMPS_TECHNIQUES = re.compile(r'^(fid|ogc_fid|objectid(_\d+)?|shape_leng|shape_length|shape_area|shape__length|shape__area)$', re.I)
+
+
+def reparer_accents(v):
+    """Répare un texte lu avec le mauvais encodage (ex. « AbÃ©lÃ© » au lieu de « Abélé »)."""
+    if not isinstance(v, str) or not re.search('[ÃÂ][\x80-\xbf\u00a0-\u00bf\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u02c6\u02dc\u2013-\u203a\u20ac\u2122]', v):
+        return v
+    for codec in ('cp1252', 'latin-1'):
+        try:
+            r = v.encode(codec).decode('utf-8')
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            continue
+        if 'Ã' not in r:
+            return r
+    return v
+
+
 def champs_par_defaut(couche):
-    """Champs proposés dans les popups : tous sauf ceux masqués dans le formulaire."""
+    """Champs proposés dans les popups : tous sauf ceux masqués dans le formulaire
+    et les identifiants techniques (fid, OBJECTID, Shape_Length...)."""
     out = []
     for i, f in enumerate(couche.fields()):
+        if CHAMPS_TECHNIQUES.match(f.name()):
+            continue
         try:
             if couche.editorWidgetSetup(i).type() == 'Hidden':
                 continue
@@ -597,7 +618,7 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
             if etq_expr is not None:
                 v = valeur_json(etq_expr.evaluate(ec))
                 if v is not None and v != '':
-                    props['__l'] = v if isinstance(v, str) else str(v)
+                    props['__l'] = reparer_accents(v if isinstance(v, str) else str(v))
             gj = g.asJson(precision)
             if 'nan' in gj or 'inf' in gj:
                 ignores += 1

@@ -87,7 +87,8 @@ internet ; les couches exportées s'affichent même hors ligne.
 - Points : cercles simples en vecteur ; tous les autres symboles (SVG, polices, symboles composés) rendus en image par QGIS.
 - Lignes : traits superposés (ex. routes avec bordure) repris.
 - Légende générée à partir des symboles QGIS, repliable par couche.
-- Étiquettes simples (champ ou expression), couleur, taille, tampon, visibilité selon l'échelle.
+- Étiquettes simples (champ ou expression), couleur, taille, tampon, visibilité selon l'échelle ;
+  celles qui se chevauchent sont masquées, comme dans QGIS.
 - Visibilité des couches selon l'échelle.
 - Popups avec les alias des champs ; liens et photos (adresses http) affichés ; infobulle HTML de QGIS en option.
 - Couches de tuiles XYZ du projet.

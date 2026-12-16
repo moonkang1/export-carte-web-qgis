@@ -178,6 +178,23 @@
     if (typeof v !== 'string' || !/^https?:\/\/\S+$/i.test(v)) { return false; }
     return /\.(jpe?g|png|gif|webp)(\?.*)?$/i.test(v) || /photo|image|img|picture/i.test(nom || '');
   }
+  // Champ qui sert de titre : celui choisi dans le plugin, sinon un champ « nom », « libellé »...
+  var RE_TITRE = /^(nom|name|libelle|label|titre|title|designation|intitule|localite|village|site|toponyme)(_?\d*|_fr|_court)?$/;
+  var RE_TECHNIQUE = /^(fid|ogc_fid|objectid(_\d+)?|shape_leng|shape_length|shape_area|shape__length|shape__area)$/i;
+  function champTitre(c) {
+    if (c._titre !== undefined) { return c._titre; }
+    c._titre = c.titreChamp || null;
+    if (!c._titre) {
+      for (var i = 0; i < (c.champs || []).length; i++) {
+        if (RE_TITRE.test(sansAccents(c.champs[i][0]))) { c._titre = c.champs[i][0]; break; }
+      }
+    }
+    return c._titre;
+  }
+  function titreEntite(c, p) {
+    var t = champTitre(c);
+    return (t && !vide(p[t])) ? String(p[t]) : null;
+  }
   function contenuPopup(c, f) {
     var p = f.properties || {};
     var graphe = (c.graphPopup && window.Chart) ? '<div class="popup-graph"><canvas></canvas></div>' : '';
@@ -185,13 +202,14 @@
     if (p.__p) {
       return '<div class="popup-qgis">' + p.__p + '</div>' + graphe + actions;
     }
-    var titre = c.nom;
-    if (c.titreChamp && !vide(p[c.titreChamp])) { titre = String(p[c.titreChamp]); }
-    var h = '<div class="popup-entete"><div class="popup-titre">' + esc(titre) + '</div>';
-    h += '<div class="popup-couche">' + esc(c.nom) + '</div></div>';
+    var titre = titreEntite(c, p);
+    var h = '<div class="popup-entete"><div class="popup-titre">' + esc(titre || c.nom) + '</div>';
+    if (titre) { h += '<div class="popup-couche">' + esc(c.nom) + '</div>'; }
+    h += '</div>';
     var images = [], lignes = '';
+    var champT = titre ? champTitre(c) : null;
     (c.champs || []).forEach(function (ch) {
-      if (ch[0] === c.titreChamp) { return; }
+      if (ch[0] === champT || RE_TECHNIQUE.test(ch[0])) { return; }
       var v = p[ch[0]];
       if (c.masquerVides && vide(v)) { return; }
       if (estImage(ch[0], v)) { images.push([ch[1], v]); return; }
@@ -216,8 +234,8 @@
     (c.champs || []).forEach(function (ch) { if (!vide(p[ch[0]]) && typeof p[ch[0]] !== 'object') { morceaux.push(String(p[ch[0]])); } });
     if (!vide(p.__l)) { morceaux.push(String(p.__l)); }
     if (!morceaux.length) { return; }
-    var aff = !vide(p.__l) ? String(p.__l) : (c.titreChamp && !vide(p[c.titreChamp]) ? String(p[c.titreChamp]) : morceaux[0]);
-    index.push({ t: sansAccents(morceaux.join(' | ')), aff: aff, c: c, l: layer });
+    var aff = !vide(p.__l) ? String(p.__l) : titreEntite(c, p);
+    index.push({ t: sansAccents(morceaux.join(' | ')), aff: aff, m: morceaux, c: c, l: layer });
   }
   function sansAccents(s) {
     s = String(s).toLowerCase();
@@ -285,6 +303,40 @@
       dedans.forEach(function (l) {
         if (!l._etq.lie && l._map) { l.bindTooltip(l._etq.texte, l._etq.options); l._etq.lie = true; }
       });
+    });
+    planifierDesencombrement();
+  }
+
+  // Étiquettes qui se chevauchent : comme dans QGIS, on garde la première (couche du dessus,
+  // puis ordre des entités) et on masque les suivantes, jusqu'au prochain zoom ou déplacement.
+  var desencombrementPrevu = false;
+  function planifierDesencombrement() {
+    if (desencombrementPrevu) { return; }
+    desencombrementPrevu = true;
+    var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    raf(function () { desencombrementPrevu = false; desencombrer(); });
+  }
+  function desencombrer() {
+    var elements = [];
+    etats.forEach(function (e) {
+      (e.etiquetables || []).forEach(function (l) {
+        if (!l._etq || !l._etq.lie || !l.getTooltip) { return; }
+        var t = l.getTooltip();
+        if (t && t._container && t._container.parentNode) { elements.push(t._container); }
+      });
+    });
+    elements.forEach(function (el) { L.DomUtil.removeClass(el, 'etq-cachee'); });
+    var boites = elements.map(function (el) { return el.getBoundingClientRect(); });
+    var gardees = [];
+    elements.forEach(function (el, i) {
+      var r = boites[i];
+      if (!r.width) { return; }
+      var gene = false;
+      for (var k = 0; k < gardees.length; k++) {
+        var g = gardees[k];
+        if (r.left < g.right + 2 && r.right > g.left - 2 && r.top < g.bottom && r.bottom > g.top) { gene = true; break; }
+      }
+      if (gene) { L.DomUtil.addClass(el, 'etq-cachee'); } else { gardees.push(r); }
     });
   }
 
@@ -913,13 +965,24 @@
           res.innerHTML = '';
           if (q.length < 2) { return; }
           var trouves = [];
-          for (var i = 0; i < index.length && trouves.length < 15; i++) {
+          for (var i = 0; i < index.length && trouves.length < 200; i++) {
             if (index[i].t.indexOf(q) !== -1) { trouves.push(index[i]); }
           }
+          // d'abord les entités dont le nom commence par le mot cherché, puis celles qui le contiennent
+          function rang(r) { var a = r.aff ? sansAccents(r.aff) : ''; return a.indexOf(q) === 0 ? 0 : (a.indexOf(q) !== -1 ? 1 : 2); }
+          trouves = trouves.map(function (r, k) { return [rang(r), k, r]; })
+            .sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; })
+            .slice(0, 15).map(function (x) { return x[2]; });
           if (!trouves.length) { res.innerHTML = '<div class="recherche-vide">Aucun résultat</div>'; return; }
           trouves.forEach(function (r) {
             var it = L.DomUtil.create('div', 'recherche-item', res);
-            it.innerHTML = esc(r.aff) + '<span>' + esc(r.c.nom) + '</span>';
+            // texte affiché : nom de l'entité, sinon la valeur qui contient le mot cherché
+            var trouve = null;
+            for (var k = 0; k < r.m.length && !trouve; k++) { if (sansAccents(r.m[k]).indexOf(q) !== -1) { trouve = r.m[k]; } }
+            var aff = r.aff || trouve || r.m[0];
+            if (aff.length > 80) { aff = aff.slice(0, 77) + '...'; }
+            var detail = (r.aff && trouve && trouve !== r.aff) ? ' : ' + (trouve.length > 50 ? trouve.slice(0, 47) + '...' : trouve) : '';
+            it.innerHTML = esc(aff) + '<span>' + esc(r.c.nom + detail) + '</span>';
             L.DomEvent.on(it, 'click', function () { aller(r); });
           });
         });
@@ -1662,7 +1725,32 @@
   if (mini) { try { mini.demarrer(); } catch (e) { afficherMessage('Mini-carte : ' + e.message, true); } }
 
   // ------------------------------------------ chargement progressif des données
+  // Les fichiers de données sont demandés tous ensemble (le navigateur les lit en parallèle),
+  // puis les couches sont construites dans l'ordre, par lots de quelques dizaines de
+  // millisecondes, pour que la carte reste fluide pendant le chargement.
+  var recus = {}, attente = {};
+  function recevoir(c, d) {
+    recus[c.id] = { d: d };
+    if (attente[c.id]) { var cb = attente[c.id]; delete attente[c.id]; cb(d); }
+  }
+  function demander(c) {
+    var D = window.DONNEES || {};
+    if (D[c.id]) { recevoir(c, D[c.id]); return; }
+    var el = document.getElementById('donnees-' + c.id);
+    if (el) { return; } // lu au moment de la construction (mode fichier unique)
+    if (!c.fichier) { recevoir(c, null); return; }
+    var sc = document.createElement('script');
+    sc.src = c.fichier;
+    sc.async = true;
+    sc.onload = function () { recevoir(c, (window.DONNEES || {})[c.id] || null); };
+    sc.onerror = function () {
+      afficherMessage('Fichier de données introuvable : ' + c.fichier + ' (couche « ' + c.nom + ' »).', true);
+      recevoir(c, null);
+    };
+    document.body.appendChild(sc);
+  }
   function obtenir(c, cb) {
+    if (recus[c.id]) { cb(recus[c.id].d); return; }
     var D = window.DONNEES || {};
     if (D[c.id]) { cb(D[c.id]); return; }
     var el = document.getElementById('donnees-' + c.id);
@@ -1673,38 +1761,46 @@
       cb(d);
       return;
     }
-    if (c.fichier) {
-      var sc = document.createElement('script');
-      sc.src = c.fichier;
-      sc.onload = function () { cb((window.DONNEES || {})[c.id] || null); };
-      sc.onerror = function () {
-        afficherMessage('Fichier de données introuvable : ' + c.fichier + ' (couche « ' + c.nom + ' »).', true);
-        cb(null);
-      };
-      document.body.appendChild(sc);
-      return;
-    }
-    cb(null);
+    attente[c.id] = cb;
   }
 
-  var rangCharge = 0;
+  var rangCharge = 0, derniereLegende = 0;
+  function construireUne(c, idx, data) {
+    if (data) {
+      try { construire(c, idx, data); }
+      catch (e) { afficherMessage('Couche « ' + c.nom + ' » non affichée : ' + e.message, true); if (panneau) { panneau.absent(c.id); } }
+    } else if (panneau) {
+      panneau.absent(c.id);
+    }
+  }
   function suivant() {
-    if (rangCharge >= couches.length) { terminerChargement(); return; }
-    var idx = rangCharge, c = couches[idx];
-    rangCharge++;
-    afficherMessage('Chargement des données : ' + c.nom + ' (' + rangCharge + '/' + couches.length + ')');
-    obtenir(c, function (data) {
-      setTimeout(function () {
-        if (data) {
-          try { construire(c, idx, data); }
-          catch (e) { afficherMessage('Couche « ' + c.nom + ' » non affichée : ' + e.message, true); if (panneau) { panneau.absent(c.id); } }
-          try { if (legende) { legende.maj(); } } catch (e2) { /* légende mise à jour à la fin */ }
-        } else if (panneau) {
-          panneau.absent(c.id);
-        }
-        setTimeout(suivant, 0);
-      }, 0);
-    });
+    var debut = Date.now();
+    function boucle() {
+      if (rangCharge >= couches.length) { terminerChargement(); return; }
+      var idx = rangCharge, c = couches[idx];
+      var pret = recus[c.id] || (window.DONNEES || {})[c.id] || document.getElementById('donnees-' + c.id);
+      if (!pret) {
+        // pas encore lu : on rend la main et on reprend dès réception
+        afficherMessage('Chargement des données : ' + c.nom + ' (' + (rangCharge + 1) + '/' + couches.length + ')');
+        obtenir(c, function () { setTimeout(suivant, 0); });
+        return;
+      }
+      rangCharge++;
+      obtenir(c, function (data) { construireUne(c, idx, data); });
+      if (Date.now() - derniereLegende > 600) {
+        derniereLegende = Date.now();
+        try { if (legende) { legende.maj(); } } catch (e2) { /* légende mise à jour à la fin */ }
+      }
+      if (Date.now() - debut < 40) { boucle(); return; }
+      afficherMessage('Chargement des données : ' + (rangCharge < couches.length ? couches[rangCharge].nom : c.nom) +
+        ' (' + Math.min(rangCharge + 1, couches.length) + '/' + couches.length + ')');
+      setTimeout(suivant, 0);
+    }
+    boucle();
+  }
+  function demarrerChargement() {
+    couches.forEach(demander);
+    setTimeout(suivant, 0);
   }
   function terminerChargement() {
     masquerInfo();
@@ -1716,8 +1812,8 @@
   }
   window.carteWeb = map;
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { setTimeout(suivant, 0); });
+    document.addEventListener('DOMContentLoaded', demarrerChargement);
   } else {
-    setTimeout(suivant, 0);
+    demarrerChargement();
   }
 })();
