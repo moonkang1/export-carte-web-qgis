@@ -1,7 +1,9 @@
 # Export Carte Web (extension QGIS)
 
-Transforme le projet QGIS ouvert en carte web Leaflet autonome (bandeau bleu #00B2E3 et police Roboto
-par défaut, fond Esri World Topo), avec légende, popups, graphiques et outils.
+Transforme le projet QGIS ouvert en carte web Leaflet autonome, avec légende, popups, graphiques et outils.
+Par défaut, la carte suit une charte inspirée d'Esri (style ArcGIS) : bleu #007AC2, bandeau blanc,
+gris neutres, police libre Figtree (proche d'Avenir Next) et fond Esri World Topo. Couleurs et police
+restent modifiables dans l'onglet Mise en page.
 
 ## Auteur
 
@@ -24,7 +26,7 @@ Souloukna » dans l'attribution de la carte, et les balises `generator` et `copy
 3. Onglet Carte : titre, sous-titre, sources (pied de page), description (fenêtre À propos), auteur
    (nom, mention, organisation, contact ; le nom s'affiche dans le bandeau et le pied de page,
    avec la mention « Conception » par défaut).
-4. Onglet Mise en page : couleur principale et du texte du bandeau (bouton Couleurs par défaut), police,
+4. Onglet Mise en page : couleur principale, fond et texte du bandeau (bouton Charte Esri pour revenir aux valeurs par défaut), police,
    logo à gauche et à droite, bandeau et pied de page, position du panneau des couches, de la légende
    et de la mini-carte, légende intégrée au panneau, groupes du projet.
 5. Onglet Fonds et emprise : fond à l'ouverture, fonds proposés, fond XYZ personnalisé, emprise initiale.
@@ -54,7 +56,7 @@ page sur d'autres projets (onglet Export).
 - Table attributaire (bouton tableau) : tri par colonne, filtre sur un champ ou sur tous, limite à
   l'emprise visible, filtre appliqué à la carte, export CSV (Excel) et GeoJSON des lignes filtrées ; un clic
   sur une ligne zoome sur l'entité et ouvre sa popup.
-- Popups : en-tête à la couleur principale, photos en vignettes, bouton Zoomer, entité surlignée.
+- Popups : en-tête souligné de la couleur principale, photos en vignettes, bouton Zoomer, entité surlignée.
 - Signets : les signets spatiaux du projet QGIS deviennent un onglet du panneau.
 - Partage : le bouton de partage copie un lien qui rouvre la carte au même endroit.
 - Thème clair ou sombre (bouton, mémorisé par le navigateur) et écran d'accueil facultatif.
@@ -62,8 +64,8 @@ page sur d'autres projets (onglet Export).
 
 ## Résultat
 
-Un sous-dossier portant le nom du titre, qui contient `index.html`, la bibliothèque Leaflet, la police
-Roboto, les données en WGS84 (`data/`) et les icônes (`img/`). Le dossier entier peut être copié sur un
+Un sous-dossier portant le nom du titre, qui contient `index.html`, la bibliothèque Leaflet, les polices
+Figtree et Roboto, les données en WGS84 (`data/`) et les icônes (`img/`). Le dossier entier peut être copié sur un
 serveur web, une clé USB ou partagé tel quel. Avec l'option Fichier HTML unique, tout est dans
 `index.html` (pratique pour un envoi par mail ou WhatsApp). Les fonds de carte demandent une connexion
 internet ; les couches exportées s'affichent même hors ligne.
@@ -111,4 +113,4 @@ ouvertes en local (message 403 Access blocked) : c'est pourquoi le fond OpenStre
 - Leaflet 1.9.4 : licence BSD 2 clauses (`web/lib/leaflet/LICENSE`).
 - Chart.js 4.6 : licence MIT (`web/lib/chartjs/LICENSE.md`).
 - Icônes Lucide : licence ISC (`web/lib/icones/LICENSE`).
-- Police Roboto : SIL Open Font License 1.1 (`web/fonts/OFL.txt`).
+- Polices Figtree et Roboto : SIL Open Font License 1.1 (`web/fonts/OFL-Figtree.txt`, `web/fonts/OFL.txt`).

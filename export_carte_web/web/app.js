@@ -807,8 +807,8 @@
   map.on('locationfound', function (ev) {
     if (posGps) { map.removeLayer(posGps); }
     posGps = L.layerGroup([
-      L.circle(ev.latlng, { radius: ev.accuracy, color: '#0089B0', weight: 1, fillOpacity: 0.1 }),
-      L.circleMarker(ev.latlng, { radius: 6, color: '#fff', weight: 2, fillColor: '#0089B0', fillOpacity: 1 })
+      L.circle(ev.latlng, { radius: ev.accuracy, color: '#00619B', weight: 1, fillOpacity: 0.1 }),
+      L.circleMarker(ev.latlng, { radius: 6, color: '#fff', weight: 2, fillColor: '#00619B', fillOpacity: 1 })
     ]).addTo(map);
   });
   map.on('locationerror', function () { afficherMessage('Position non disponible (autorisation refusée ou GPS absent).', true); });
@@ -991,7 +991,7 @@
   }
 
   // ------------------------------------------------------------ graphiques
-  var PALETTE = ['#00B2E3', '#F28E2B', '#59A14F', '#E15759', '#76B7B2', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#BAB0AC',
+  var PALETTE = ['#007AC2', '#F28E2B', '#59A14F', '#E15759', '#76B7B2', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#BAB0AC',
     '#4E79A7', '#A0CBE8', '#FFBE7D', '#8CD17D', '#B6992D', '#F1CE63', '#499894', '#86BCB6', '#D37295', '#FABFD2'];
   function couleurPrincipale() {
     try {

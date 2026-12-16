@@ -132,7 +132,7 @@ def couleur_foncee(hexa, facteur=0.77):
         r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
         return '#%02X%02X%02X' % (int(r * facteur), int(g * facteur), int(b * facteur))
     except (ValueError, IndexError):
-        return '#0089B0'
+        return '#00619B'
 
 
 def couleur_valide(hexa, defaut):
@@ -140,12 +140,16 @@ def couleur_valide(hexa, defaut):
 
 
 POLICES = {
+    'Figtree': "'Figtree', 'Avenir Next', Avenir, 'Segoe UI', Arial, sans-serif",
     'Roboto': "'Roboto', Arial, Helvetica, sans-serif",
     'Arial': "Arial, Helvetica, sans-serif",
     'Segoe UI': "'Segoe UI', Roboto, Arial, sans-serif",
     'Calibri': "Calibri, 'Segoe UI', Arial, sans-serif",
     'Georgia': "Georgia, 'Times New Roman', serif",
 }
+
+# Polices fournies avec l'extension (préfixe des fichiers woff2 dans web/fonts)
+POLICES_INTEGREES = {'Figtree': 'figtree-', 'Roboto': 'roboto-'}
 
 
 def preparer_dossier(parent, nom):
@@ -213,9 +217,10 @@ def construire_html(entete, css_bloc, js_blocs, logos):
     organisation = entete.get('organisation') or ''
     contact = entete.get('contact') or ''
     date = entete.get('date') or ''
-    principale = couleur_valide(entete.get('couleur'), '#00B2E3')
-    texte_b = couleur_valide(entete.get('couleur_texte'), '#FFFFFF')
-    police = POLICES.get(entete.get('police') or 'Roboto', POLICES['Roboto'])
+    principale = couleur_valide(entete.get('couleur'), '#007AC2')
+    fond_b = couleur_valide(entete.get('couleur_bandeau'), '#FFFFFF')
+    texte_b = couleur_valide(entete.get('couleur_texte'), '#151515')
+    police = POLICES.get(entete.get('police') or 'Figtree', POLICES['Figtree'])
     logo_g, logo_d = logos
 
     h = []
@@ -234,8 +239,8 @@ def construire_html(entete, css_bloc, js_blocs, logos):
         h.append('<meta name="description" content="%s">' % html.escape(sous_titre, quote=True))
     h.append('<title>%s</title>' % html.escape(titre))
     h.append(css_bloc)
-    h.append('<style>:root{--principale:%s;--principale-fonce:%s;--texte-bandeau:%s;--police:%s;}</style>'
-             % (principale, couleur_foncee(principale), texte_b, police))
+    h.append('<style>:root{--principale:%s;--principale-fonce:%s;--fond-bandeau:%s;--texte-bandeau:%s;--police:%s;}</style>'
+             % (principale, couleur_foncee(principale), fond_b, texte_b, police))
     h.append('</head>')
     h.append('<body>')
     if entete.get('bandeau', True):
@@ -313,10 +318,16 @@ def ecrire_site(dossier, web_dir, carte, entete, donnees, ressources,
             octets = lire('lib/leaflet/images/' + img, binaire=True)
             leaflet_css = leaflet_css.replace('url(images/%s)' % img, 'url(%s)' % _data_uri(octets, img))
         style_css = lire('style.css')
-        for w in ('400', '500', '700'):
-            nomf = 'roboto-latin-%s-normal.woff2' % w
-            octets = lire('fonts/' + nomf, binaire=True)
-            style_css = style_css.replace('url(fonts/%s)' % nomf, 'url(%s)' % _data_uri(octets, nomf))
+        # Seule la police intégrée choisie est incorporée, pour garder le fichier léger
+        choisie = POLICES_INTEGREES.get(entete.get('police') or 'Figtree')
+        for nomf in sorted(os.listdir(os.path.join(web_dir, 'fonts'))):
+            if not nomf.endswith('.woff2'):
+                continue
+            if choisie and nomf.startswith(choisie):
+                cible = _data_uri(lire('fonts/' + nomf, binaire=True), nomf)
+            else:
+                cible = 'about:blank'
+            style_css = style_css.replace('url(fonts/%s)' % nomf, 'url(%s)' % cible)
         css_bloc = '<style>\n%s\n</style>\n<style>\n%s\n</style>' % (leaflet_css, style_css)
 
         carte_inl = _remplacer_ressources(carte, ressources)

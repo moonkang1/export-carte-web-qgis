@@ -4,7 +4,8 @@
 
 Extension QGIS qui transforme le projet ouvert en carte web Leaflet autonome : couches, symbologie,
 étiquettes, légende, popups, graphiques, table attributaire et outils. La carte s'ouvre en local
-(file://) ou se publie sur n'importe quel serveur web. Fond par défaut : Esri World Topo.
+(file://) ou se publie sur n'importe quel serveur web. Style par défaut inspiré d'Esri (bleu #007AC2,
+bandeau blanc, gris neutres, police libre Figtree) et fond Esri World Topo ; tout reste modifiable.
 
 **Conception et développement : Mounkang Souloukna**, géomaticien (Tchad).
 Copyright (c) 2026 Mounkang Souloukna. Logiciel libre sous licence GNU GPL v2 ou ultérieure.
@@ -36,4 +37,4 @@ de la carte, ainsi que les balises `generator` et `copyright` de la page.
 
 - Extension : GNU GPL v2 ou ultérieure (voir `LICENSE`).
 - Composants intégrés : Leaflet 1.9.4 (BSD 2 clauses), Chart.js 4.6 (MIT), icônes Lucide (ISC),
-  police Roboto (SIL Open Font License 1.1).
+  polices Figtree et Roboto (SIL Open Font License 1.1).

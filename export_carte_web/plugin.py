@@ -59,7 +59,7 @@ class ExportCarteWeb:
                       'Conception : <b>Mounkang Souloukna</b><br>'
                       'Copyright © 2026 Mounkang Souloukna. Logiciel libre sous licence GNU GPL v2 ou ultérieure.<br><br>'
                       '<small>Composants intégrés : Leaflet (BSD 2 clauses), Chart.js (MIT), icônes Lucide (ISC), '
-                      'police Roboto (OFL 1.1).</small>' % version)
+                      'polices Figtree et Roboto (OFL 1.1).</small>' % version)
         _exec(boite)
 
     def unload(self):

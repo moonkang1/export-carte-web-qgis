@@ -17,7 +17,7 @@ Composants intégrés :
 - Leaflet 1.9.4, licence BSD 2 clauses (web/lib/leaflet/LICENSE)
 - Chart.js 4.6, licence MIT (web/lib/chartjs/LICENSE.md)
 - Icônes Lucide, licence ISC (web/lib/icones/LICENSE)
-- Police Roboto, SIL Open Font License 1.1 (web/fonts/OFL.txt)
+- Polices Figtree et Roboto, SIL Open Font License 1.1 (web/fonts/OFL-Figtree.txt, web/fonts/OFL.txt)
 
 ========================================================================
 Texte complet de la licence / Full licence text

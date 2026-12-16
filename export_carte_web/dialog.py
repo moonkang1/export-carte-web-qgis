@@ -27,7 +27,7 @@ except ImportError:  # pragma: no cover
     QgsColorButton = None
 
 CLE = 'ExportCarteWeb'
-VERSION_REGLAGES = 3
+VERSION_REGLAGES = 4
 CONCEPTEUR = 'Mounkang Souloukna'
 NOMS_FONDS = [(k, webgen.FONDS[k]['nom']) for k in webgen.ORDRE_FONDS]
 POSITIONS = [('topright', 'En haut à droite'), ('topleft', 'En haut à gauche'),
@@ -39,7 +39,7 @@ DEFAUTS = {
     'auteur': 'Mounkang Souloukna', 'libelle_auteur': 'Conception', 'organisation': '',
     'contact': '', 'auteur_bandeau': True, 'date': True,
     'logo': '', 'logo_droite': '',
-    'couleur': '#00B2E3', 'couleur_texte': '#FFFFFF', 'police': 'Roboto',
+    'couleur': '#007AC2', 'couleur_bandeau': '#FFFFFF', 'couleur_texte': '#151515', 'police': 'Figtree',
     'bandeau': True, 'pied': True,
     'panneau_pos': 'topright', 'panneau_replie': False,
     'legende': True, 'legende_dans_panneau': False, 'legende_pos': 'bottomright', 'legende_repliee': False,
@@ -54,6 +54,8 @@ DEFAUTS = {
     'disposition': 'laterale', 'theme': 'clair', 'accueil': False,
     'o_tableau': True, 'o_partage': True, 'o_theme': True, 'o_signets': True,
 }
+# Charte graphique par défaut, inspirée d'Esri (Calcite) : bleu Esri, gris neutres, police libre Figtree
+CHARTE = {k: DEFAUTS[k] for k in ('couleur', 'couleur_bandeau', 'couleur_texte', 'police')}
 DISPOSITIONS = [('laterale', 'Panneau latéral à onglets (recommandé)'), ('flottante', 'Panneaux flottants sur la carte')]
 THEMES = [('clair', 'Clair'), ('sombre', 'Sombre')]
 TYPES_GRAPH = [('barres', 'Barres verticales'), ('barresH', 'Barres horizontales'),
@@ -61,7 +63,7 @@ TYPES_GRAPH = [('barres', 'Barres verticales'), ('barresH', 'Barres horizontales
 AGREGATS = [('nombre', 'Nombre d\'entités'), ('somme', 'Somme de'), ('moyenne', 'Moyenne de')]
 # Réglages personnels mémorisés d'un projet à l'autre
 PERSONNELS = ('auteur', 'libelle_auteur', 'organisation', 'contact', 'logo', 'logo_droite',
-              'couleur', 'couleur_texte', 'police', 'dossier')
+              'couleur', 'couleur_bandeau', 'couleur_texte', 'police', 'dossier')
 
 
 def _exec(dlg):
@@ -111,6 +113,13 @@ def completer(reglages):
         r['organisation'] = ''  # ancienne valeur par défaut d'une préversion
     if int(reglages.get('version_reglages', 0) or 0) < 3 and r.get('libelle_auteur') == 'Réalisée par':
         r['libelle_auteur'] = 'Conception'
+    # Anciennes couleurs par défaut (bandeau bleu clair, Roboto) : passage à la charte Esri
+    if (int(reglages.get('version_reglages', 0) or 0) < 4 and 'couleur_bandeau' not in reglages
+            and (r.get('couleur') or '').upper() == '#00B2E3' and (r.get('couleur_texte') or '').upper() == '#FFFFFF'):
+        r.update(couleur=CHARTE['couleur'], couleur_bandeau=CHARTE['couleur_bandeau'],
+                 couleur_texte=CHARTE['couleur_texte'])
+        if r.get('police') == 'Roboto':
+            r['police'] = CHARTE['police']
     return r
 
 
@@ -466,12 +475,16 @@ class DialogueExport(QDialog):
         f.addRow('Disposition', self.disposition)
         self.theme = self._combo(THEMES)
         f.addRow('Thème à l\'ouverture', self.theme)
-        self.couleur = _bouton_couleur('#00B2E3')
-        self.couleur_texte = _bouton_couleur('#FFFFFF')
-        b_charte = QPushButton('Couleurs par défaut')
+        self.couleur = _bouton_couleur(CHARTE['couleur'])
+        self.couleur_bandeau = _bouton_couleur(CHARTE['couleur_bandeau'])
+        self.couleur_texte = _bouton_couleur(CHARTE['couleur_texte'])
+        b_charte = QPushButton('Charte Esri (par défaut)')
+        b_charte.setToolTip('Bleu #007AC2, bandeau blanc, texte gris foncé, police Figtree')
         b_charte.clicked.connect(self._charte)
         hc = QHBoxLayout()
         hc.addWidget(self.couleur)
+        hc.addWidget(QLabel('Fond du bandeau'))
+        hc.addWidget(self.couleur_bandeau)
         hc.addWidget(QLabel('Texte du bandeau'))
         hc.addWidget(self.couleur_texte)
         hc.addWidget(b_charte)
@@ -479,7 +492,7 @@ class DialogueExport(QDialog):
         f.addRow('Couleur principale', hc)
         self.police = QComboBox()
         for nom in webgen.POLICES:
-            self.police.addItem(nom + (' (intégrée)' if nom == 'Roboto' else ''), nom)
+            self.police.addItem(nom + (' (intégrée)' if nom in webgen.POLICES_INTEGREES else ''), nom)
         f.addRow('Police', self.police)
         self.logo, h_logo = self._champ_fichier('Images (*.png *.jpg *.jpeg *.svg *.gif *.webp)')
         self.logo_droite, h_logo2 = self._champ_fichier('Images (*.png *.jpg *.jpeg *.svg *.gif *.webp)')
@@ -719,9 +732,10 @@ class DialogueExport(QDialog):
             combo.setCurrentIndex(i)
 
     def _charte(self):
-        _ecrire_couleur(self.couleur, '#00B2E3')
-        _ecrire_couleur(self.couleur_texte, '#FFFFFF')
-        self._choix(self.police, 'Roboto')
+        _ecrire_couleur(self.couleur, CHARTE['couleur'])
+        _ecrire_couleur(self.couleur_bandeau, CHARTE['couleur_bandeau'])
+        _ecrire_couleur(self.couleur_texte, CHARTE['couleur_texte'])
+        self._choix(self.police, CHARTE['police'])
 
     def _remplir_combo_fonds(self):
         actuel = self.fond.currentData()
@@ -749,9 +763,10 @@ class DialogueExport(QDialog):
         self.organisation.setText(r.get('organisation', ''))
         self.contact.setText(r.get('contact', ''))
         self.auteur_bandeau.setChecked(bool(r.get('auteur_bandeau', True)))
-        _ecrire_couleur(self.couleur, r.get('couleur', '#00B2E3'))
-        _ecrire_couleur(self.couleur_texte, r.get('couleur_texte', '#FFFFFF'))
-        self._choix(self.police, r.get('police', 'Roboto'))
+        _ecrire_couleur(self.couleur, r.get('couleur', CHARTE['couleur']))
+        _ecrire_couleur(self.couleur_bandeau, r.get('couleur_bandeau', CHARTE['couleur_bandeau']))
+        _ecrire_couleur(self.couleur_texte, r.get('couleur_texte', CHARTE['couleur_texte']))
+        self._choix(self.police, r.get('police', CHARTE['police']))
         self.logo.setText(r.get('logo', ''))
         self.logo_droite.setText(r.get('logo_droite', ''))
         self.bandeau.setChecked(bool(r.get('bandeau', True)))
@@ -819,8 +834,9 @@ class DialogueExport(QDialog):
             'organisation': self.organisation.text().strip(),
             'contact': self.contact.text().strip(),
             'auteur_bandeau': self.auteur_bandeau.isChecked(),
-            'couleur': _lire_couleur(self.couleur) or '#00B2E3',
-            'couleur_texte': _lire_couleur(self.couleur_texte) or '#FFFFFF',
+            'couleur': _lire_couleur(self.couleur) or CHARTE['couleur'],
+            'couleur_bandeau': _lire_couleur(self.couleur_bandeau) or CHARTE['couleur_bandeau'],
+            'couleur_texte': _lire_couleur(self.couleur_texte) or CHARTE['couleur_texte'],
             'police': self.police.currentData(),
             'logo': self.logo.text().strip(),
             'logo_droite': self.logo_droite.text().strip(),

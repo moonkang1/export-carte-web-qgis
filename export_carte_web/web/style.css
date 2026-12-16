@@ -1,19 +1,23 @@
 /* Export Carte Web - conception : Mounkang Souloukna
  * Copyright (c) 2026 Mounkang Souloukna. Licence GNU GPL v2 ou ultérieure.
- * Couleurs par défaut : bleu #00B2E3, police Roboto
+ * Charte par défaut inspirée d'Esri (Calcite) : bleu #007AC2, bandeau blanc, gris neutres, police libre Figtree
  * Les couleurs et la police sont redéfinies dans index.html selon les réglages. */
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/figtree-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/figtree-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/figtree-latin-700-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Roboto'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/roboto-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Roboto'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/roboto-latin-500-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Roboto'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/roboto-latin-700-normal.woff2) format('woff2'); }
 
 :root {
-  --principale: #00B2E3;
-  --principale-fonce: #0089B0;
-  --texte-bandeau: #FFFFFF;
-  --texte: #1F2A30;
-  --gris: #5B6770;
-  --fond-pied: #F2F5F7;
-  --police: 'Roboto', Arial, Helvetica, sans-serif;
+  --principale: #007AC2;
+  --principale-fonce: #00619B;
+  --fond-bandeau: #FFFFFF;
+  --texte-bandeau: #151515;
+  --texte: #151515;
+  --gris: #6A6A6A;
+  --fond-pied: #F8F8F8;
+  --police: 'Figtree', 'Avenir Next', Avenir, 'Segoe UI', Arial, sans-serif;
 }
 
 html, body { height: 100%; margin: 0; padding: 0; }
@@ -25,8 +29,9 @@ body {
 /* Bandeau */
 .entete {
   display: flex; align-items: center; gap: 14px;
-  background: var(--principale); color: var(--texte-bandeau);
-  padding: 8px 18px; min-height: 52px; box-sizing: border-box;
+  background: var(--fond-bandeau); color: var(--texte-bandeau);
+  border-bottom: 1px solid var(--bord); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  padding: 8px 18px; min-height: 52px; box-sizing: border-box; position: relative; z-index: 1300;
 }
 .entete img.logo { height: 46px; width: auto; max-width: 180px; object-fit: contain; background: #fff; border-radius: 3px; padding: 3px; }
 .entete .titres { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
@@ -41,7 +46,7 @@ body {
 /* Pied de page */
 .pied {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px;
-  background: var(--fond-pied); border-top: 3px solid var(--principale);
+  background: var(--fond-pied); border-top: 1px solid var(--bord);
   padding: 6px 18px; font-size: 12px; color: var(--gris); line-height: 1.4;
 }
 .pied .pied-label { font-weight: 500; color: var(--texte); }
@@ -79,7 +84,7 @@ body {
 .panneau { width: 290px; max-width: calc(100vw - 70px); }
 .legende { min-width: 170px; max-width: 290px; }
 .panneau-titre, .legende-titre {
-  background: var(--principale); color: var(--texte-bandeau); font-weight: 500; font-size: 13.5px;
+  background: var(--fond-bandeau); color: var(--texte-bandeau); border-bottom: 1px solid var(--bord); font-weight: 500; font-size: 13.5px;
   padding: 6px 10px; cursor: pointer; user-select: none;
 }
 .bascule { float: right; transition: transform .2s; }
@@ -194,7 +199,7 @@ details.grp > summary .grp-cb { margin: 0 3px 0 2px; vertical-align: -2px; }
 
 /* Graphiques */
 .graphiques { background: #fff; border-radius: 4px; box-shadow: 0 1px 5px rgba(0,0,0,0.35); width: 330px; max-width: calc(100vw - 70px); font-size: 12px; overflow: hidden; }
-.graphiques-titre { background: var(--principale); color: var(--texte-bandeau); font-weight: 500; font-size: 13.5px; padding: 6px 10px; cursor: pointer; user-select: none; }
+.graphiques-titre { background: var(--fond-bandeau); color: var(--texte-bandeau); border-bottom: 1px solid var(--bord); font-weight: 500; font-size: 13.5px; padding: 6px 10px; cursor: pointer; user-select: none; }
 .graphiques.replie .graphiques-corps { display: none; }
 .graphiques.replie .bascule { transform: rotate(-90deg); }
 .graphiques-corps { padding: 6px 10px 8px 10px; }
@@ -213,21 +218,21 @@ details.grp > summary .grp-cb { margin: 0 3px 0 2px; vertical-align: -2px; }
  * =================================================================== */
 :root {
   --surface: #FFFFFF;
-  --surface-2: #F4F6F8;
-  --bord: #E1E6EA;
+  --surface-2: #F3F3F3;
+  --bord: #DFDFDF;
   --ombre: 0 1px 4px rgba(16, 24, 32, 0.18), 0 4px 14px rgba(16, 24, 32, 0.08);
   --rayon: 6px;
 }
 body.sombre {
-  --surface: #1E262C;
-  --surface-2: #273139;
-  --bord: #36424B;
-  --texte: #E6ECEF;
-  --gris: #9AA8B2;
-  --fond-pied: #182025;
+  --surface: #2B2B2B;
+  --surface-2: #353535;
+  --bord: #4A4A4A;
+  --texte: #F3F3F3;
+  --gris: #BFBFBF;
+  --fond-pied: #202020;
   --ombre: 0 1px 4px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.3);
 }
-body.sombre #carte { background: #11171B; }
+body.sombre #carte { background: #202020; }
 
 .ico { display: inline-block; vertical-align: middle; flex: 0 0 auto; }
 
@@ -288,10 +293,10 @@ body.sombre .rail-btn.actif { color: var(--principale); }
 .leaflet-popup-content-wrapper { border-radius: 8px; background: var(--surface); color: var(--texte); box-shadow: var(--ombre); }
 .leaflet-popup-tip { background: var(--surface); }
 .leaflet-popup-content { margin: 0; min-width: 240px; }
-.popup-entete { background: var(--principale); color: var(--texte-bandeau); padding: 10px 34px 9px 14px; border-radius: 8px 8px 0 0; }
+.popup-entete { background: var(--surface); color: var(--texte); border-bottom: 3px solid var(--principale); padding: 10px 34px 9px 14px; border-radius: 8px 8px 0 0; }
 .popup-entete .popup-titre { color: inherit; border: none; padding: 0; margin: 0; font-size: 14.5px; }
 .popup-entete .popup-couche { color: inherit; opacity: 0.85; margin: 2px 0 0 0; font-size: 11.5px; }
-.leaflet-container a.leaflet-popup-close-button { color: var(--texte-bandeau); top: 6px; right: 6px; font-size: 20px; }
+.leaflet-container a.leaflet-popup-close-button { color: var(--gris); top: 6px; right: 6px; font-size: 20px; }
 .popup-photos { display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px 0 14px; }
 .popup-photos img { height: 120px; max-width: 220px; object-fit: cover; border-radius: 4px; display: block; }
 .popup-table { margin: 6px 0 0 0; }
@@ -350,7 +355,7 @@ body.sombre .apropos-onglet h2 { color: var(--principale); }
 .accueil p { font-size: 13.5px; line-height: 1.55; }
 .accueil-auteur { color: var(--gris); }
 .accueil-pied { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; font-size: 12.5px; color: var(--gris); }
-.accueil-entrer { background: var(--principale); color: var(--texte-bandeau); border: none; font: 500 14px var(--police); padding: 9px 18px; border-radius: 6px; cursor: pointer; }
+.accueil-entrer { background: var(--principale); color: #FFFFFF; border: none; font: 500 14px var(--police); padding: 9px 18px; border-radius: 6px; cursor: pointer; }
 .accueil-entrer:hover { filter: brightness(0.95); }
 
 /* Thème sombre : textes des contrôles Leaflet */

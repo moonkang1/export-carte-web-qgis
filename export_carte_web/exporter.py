@@ -612,11 +612,11 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
 
 def _style_defaut(geom):
     if geom == 'polygon':
-        return {'fill': True, 'fillColor': '#00B2E3', 'fillOpacity': 0.35, 'stroke': True,
-                'color': '#0089B0', 'weight': 1, 'opacity': 1}
+        return {'fill': True, 'fillColor': '#007AC2', 'fillOpacity': 0.35, 'stroke': True,
+                'color': '#00619B', 'weight': 1, 'opacity': 1}
     if geom == 'line':
-        return {'traits': [{'color': '#0089B0', 'weight': 2, 'opacity': 1}]}
-    return {'type': 'cercle', 'radius': 5, 'fill': True, 'fillColor': '#00B2E3', 'fillOpacity': 1,
+        return {'traits': [{'color': '#00619B', 'weight': 2, 'opacity': 1}]}
+    return {'type': 'cercle', 'radius': 5, 'fill': True, 'fillColor': '#007AC2', 'fillOpacity': 1,
             'stroke': True, 'color': '#ffffff', 'weight': 1, 'opacity': 1}
 
 
@@ -904,9 +904,10 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
         'date': date_txt,
         'logo': logo_rel,
         'logo_droite': logo_d_rel,
-        'couleur': reglages.get('couleur', '#00B2E3'),
-        'couleur_texte': reglages.get('couleur_texte', '#FFFFFF'),
-        'police': reglages.get('police', 'Roboto'),
+        'couleur': reglages.get('couleur', '#007AC2'),
+        'couleur_bandeau': reglages.get('couleur_bandeau', '#FFFFFF'),
+        'couleur_texte': reglages.get('couleur_texte', '#151515'),
+        'police': reglages.get('police', 'Figtree'),
         'bandeau': bool(reglages.get('bandeau', True)),
         'pied': bool(reglages.get('pied', True)),
         'apropos': bool(reglages.get('o_apropos', True)),
