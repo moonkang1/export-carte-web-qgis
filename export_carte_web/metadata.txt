@@ -1,0 +1,14 @@
+[general]
+name=Export Carte Web
+qgisMinimumVersion=3.22
+qgisMaximumVersion=3.99
+description=Transforme le projet QGIS ouvert en carte web Leaflet autonome, avec graphiques (conception : Mounkang Souloukna).
+about=Extension conçue et développée par Mounkang Souloukna (Copyright (c) 2026 Mounkang Souloukna, licence GNU GPL v2 ou ultérieure). Exporte les couches vecteur du projet (ordre, groupes, symbologie unique, catégorisée, graduée et par règles, étiquettes) vers une carte web Leaflet autonome : panneau des couches avec légende, popups, recherche, mesure, impression, À propos, titre, auteur et pied de page avec les sources. Couleurs, police, logos et outils réglables, réglages enregistrables en modèle. Leaflet et la police Roboto sont intégrés.
+version=1.3.2
+author=Mounkang Souloukna
+category=Web
+tags=web,leaflet,webmap,export,html,carte web
+experimental=False
+deprecated=False
+icon=icon.png
+changelog=1.3.2 (16/12/2026) - signature de l'auteur : copyright Mounkang Souloukna dans chaque fichier, la licence et le README ; chaque carte exportée porte la mention permanente Export Carte Web © Mounkang Souloukna et les balises generator et copyright. 1.3.1 - nouveau logo (projection conique, conception Mounkang Souloukna) : icône du plugin, fenêtre À propos, écran d'accueil et À propos de la carte. 1.3.0 - panneau latéral à onglets (couches, légende, graphiques, signets, à propos), icônes, thème clair et sombre, table attributaire avec tri, filtre de la carte et export CSV et GeoJSON, popups refaites (photos, bouton Zoomer, entité surlignée), signets du projet, partage de la vue par lien, écran d'accueil, bouton Aperçu dans le plugin. 1.2.0 - graphiques (barres, secteurs, anneau) dans un panneau de la carte, recalculés selon l'emprise affichée, et graphiques dans les popups ; Chart.js intégré ; conception Mounkang Souloukna. 1.1.0 - nom de l'auteur, organisation et contact (bandeau, pied de page, À propos) ; couleurs, police, deux logos, positions réglables ; panneau des couches par groupes avec légende, transparence et zoom ; recherche, mesure, plein écran, position GPS, coordonnées, mini-carte, impression, À propos ; popups avec titre, champs vides masqués ou infobulle HTML de QGIS ; polygones inversés et remplissages avancés ; fond OpenStreetMap via CARTO (accepté en local) ; simplification de 1 m par défaut ; modèles de réglages. 1.0.1 - la carte s'affiche tout de suite et les données se chargent couche par couche ; messages d'erreur dans la page ; option de simplification ; alerte sur les couches lourdes. 1.0.0 - première version

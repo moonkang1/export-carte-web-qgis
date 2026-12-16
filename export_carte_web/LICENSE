@@ -1,0 +1,20 @@
+Export Carte Web - extension QGIS
+Conception : Mounkang Souloukna
+Copyright (c) 2026 Mounkang Souloukna
+
+L'extension Export Carte Web, son code, son logo et son interface ont été conçus par
+Mounkang Souloukna, qui en est l'auteur. Toute copie ou version modifiée doit garder
+cette mention d'auteur et la même licence.
+
+Ce programme est un logiciel libre ; vous pouvez le redistribuer et/ou le modifier
+selon les termes de la GNU General Public License telle que publiée par la
+Free Software Foundation, version 2 de la licence ou (à votre choix) toute version ultérieure.
+
+Ce programme est distribué dans l'espoir qu'il sera utile, mais SANS AUCUNE GARANTIE ;
+voir la GNU General Public License pour plus de détails : https://www.gnu.org/licenses/gpl-2.0.html
+
+Composants intégrés :
+- Leaflet 1.9.4, licence BSD 2 clauses (web/lib/leaflet/LICENSE)
+- Chart.js 4.6, licence MIT (web/lib/chartjs/LICENSE.md)
+- Icônes Lucide, licence ISC (web/lib/icones/LICENSE)
+- Police Roboto, SIL Open Font License 1.1 (web/fonts/OFL.txt)
