@@ -1,0 +1,19 @@
+[general]
+name=Export Carte Web
+qgisMinimumVersion=3.22
+qgisMaximumVersion=4.99
+description=Turns the open QGIS project into a standalone Leaflet web map, with legend, popups, charts and tools. Designed by Mounkang Souloukna.
+about=Export Carte Web, designed and developed by Mounkang Souloukna (Copyright (c) 2026 Mounkang Souloukna, GNU GPL v2 or later). It exports the vector layers of the project (order, groups, single, categorized, graduated and rule-based symbology, labels, inverted polygons) to a self-contained Leaflet web map that works offline (file://) or on any web server. The map has a side panel with layers, legend, charts, bookmarks and an About tab, light and dark themes, a mobile layout, popups with photos and charts, an attribute table with sorting, map filtering and CSV or GeoJSON export, search, measuring, printing, view sharing and a welcome screen. Basemaps: Esri World Topo by default, Esri imagery and grey, OpenStreetMap (CARTO) and custom XYZ. The default style follows an Esri-inspired palette (ArcGIS blue, white header, neutral greys, free Figtree font); colours, font, logos, author block and tools are configurable, settings are saved in the project and as templates, and a Preview button shows the map before export. The user interface is in French. Leaflet, Chart.js, Lucide icons and the Figtree and Roboto fonts are bundled.
+version=1.0.1
+author=Mounkang Souloukna
+category=Web
+tags=web,leaflet,webmap,web map,export,html,offline,charts,carte web
+experimental=False
+deprecated=False
+icon=icon.png
+changelog=1.0.1 (2026-12-16) - security and compatibility fixes for plugins.qgis.org: no stored hash, errors logged instead of ignored, code checked with Bandit, detect-secrets and Flake8, Qt6 / QGIS 4 compatible enums and imports. 1.0.0 (2026-12-16) - first public release, designed by Mounkang Souloukna.
+email=mounkangsouloukna@gmail.com
+homepage=https://github.com/moonkang1/export-carte-web-qgis
+repository=https://github.com/moonkang1/export-carte-web-qgis
+tracker=https://github.com/moonkang1/export-carte-web-qgis/issues
+supportsQt6=True
