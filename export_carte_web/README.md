@@ -16,7 +16,7 @@ Souloukna » dans l'attribution de la carte, et les balises `generator` et `copy
 ## Installation
 
 1. QGIS > Extensions > Installer/Gérer les extensions > Installer depuis un ZIP.
-2. Choisir `export_carte_web_1.0.0.zip`, puis Installer l'extension.
+2. Choisir `export_carte_web_1.0.1.zip`, puis Installer l'extension.
 3. L'extension apparaît dans le menu Internet > Export Carte Web et dans la barre d'outils Internet (icône projection conique).
 
 ## Utilisation

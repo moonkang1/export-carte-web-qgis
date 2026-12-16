@@ -4,20 +4,45 @@
 # Copyright (c) 2026 Mounkang Souloukna
 # Licence : GNU GPL v2 ou ultérieure
 """Lecture du projet QGIS et préparation de la carte web."""
+
 import json
 import math
 import os
 import re
 from datetime import date
 
-from qgis.PyQt.QtCore import Qt, QPointF, QSize, QBuffer, QByteArray, QIODevice, QDate, QDateTime, QTime, QVariant
+from qgis.PyQt.QtCore import (
+    Qt,
+    QPointF,
+    QSize,
+    QBuffer,
+    QByteArray,
+    QIODevice,
+    QDate,
+    QDateTime,
+    QTime,
+    QVariant,
+)
 from qgis.PyQt.QtGui import QImage, QPainter, QColor
 from qgis.core import (
-    QgsVectorLayer, QgsRasterLayer, QgsWkbTypes, QgsGeometry,
-    QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsRectangle, QgsFeatureRequest,
-    QgsRenderContext, QgsExpression, QgsExpressionContext, QgsExpressionContextUtils,
-    QgsSymbolLayerUtils, QgsUnitTypes, QgsVectorLayerSimpleLabeling, QgsProviderRegistry,
-    QgsMessageLog, Qgis,
+    QgsVectorLayer,
+    QgsRasterLayer,
+    QgsWkbTypes,
+    QgsGeometry,
+    QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
+    QgsRectangle,
+    QgsFeatureRequest,
+    QgsRenderContext,
+    QgsExpression,
+    QgsExpressionContext,
+    QgsExpressionContextUtils,
+    QgsSymbolLayerUtils,
+    QgsUnitTypes,
+    QgsVectorLayerSimpleLabeling,
+    QgsProviderRegistry,
+    QgsMessageLog,
+    Qgis,
 )
 
 from . import webgen
@@ -25,7 +50,9 @@ from . import webgen
 TAG = 'Export Carte Web'
 WGS84 = QgsCoordinateReferenceSystem('EPSG:4326')
 DOSSIER_WEB = os.path.join(os.path.dirname(__file__), 'web')
-ECHELLE_Z0 = 559082264.028  # dénominateur d'échelle du niveau 0 (Web Mercator, 96 dpi)
+ECHELLE_Z0 = (
+    559082264.028  # dénominateur d'échelle du niveau 0 (Web Mercator, 96 dpi)
+)
 MM_PX = 96.0 / 25.4
 
 
@@ -35,12 +62,17 @@ class ExportAnnule(Exception):
 
 def journal(msg, niveau=None):
     try:
-        QgsMessageLog.logMessage(msg, TAG, niveau if niveau is not None else Qgis.Info)
-    except Exception:  # pragma: no cover
-        pass
+        QgsMessageLog.logMessage(
+            msg, TAG, niveau if niveau is not None else Qgis.MessageLevel.Info
+        )
+    except (
+        Exception
+    ):  # pragma: no cover - journal QGIS indisponible : console Python
+        print('[%s] %s' % (TAG, msg))
 
 
-# ------------------------------------------------------------------ utilitaires
+# ------------------------------------------------------------------
+# utilitaires
 def echelle_vers_zoom(echelle):
     """Dénominateur d'échelle QGIS -> niveau de zoom Leaflet (arrondi)."""
     if not echelle or echelle <= 0:
@@ -68,15 +100,42 @@ def est_xyz(couche):
     return couche.providerType() == 'wms' and 'type=xyz' in couche.source()
 
 
-# Fonds de carte reconnus parmi les couches XYZ du projet : ils vont dans la liste des fonds
+# Fonds de carte reconnus parmi les couches XYZ du projet : ils vont dans la
+# liste des fonds
 # (un seul affiché à la fois) au lieu de s'empiler par-dessus le fond choisi.
-SERVICES_ESRI = {'world_topo_map': 'esri_topo', 'world_imagery': 'esri_imagerie',
-                 'world_light_gray_base': 'esri_gris'}
-HOTES_FONDS = ('arcgisonline.com', 'google.com', 'googleapis.com', 'virtualearth.net', 'openstreetmap.org',
-               'openstreetmap.fr', 'opentopomap.org', 'cartocdn.com', 'stadiamaps.com', 'mapbox.com',
-               'thunderforest.com', 'maptiler.com', 'esri.com', 'arcgis.com')
-MOTS_SURCOUCHE = ('reference', 'label', 'hillshade', 'boundaries', 'transportation', 'overlay', 'places',
-                  'lyrs=h', 'lyrs=r,', 'contours')
+SERVICES_ESRI = {
+    'world_topo_map': 'esri_topo',
+    'world_imagery': 'esri_imagerie',
+    'world_light_gray_base': 'esri_gris',
+}
+HOTES_FONDS = (
+    'arcgisonline.com',
+    'google.com',
+    'googleapis.com',
+    'virtualearth.net',
+    'openstreetmap.org',
+    'openstreetmap.fr',
+    'opentopomap.org',
+    'cartocdn.com',
+    'stadiamaps.com',
+    'mapbox.com',
+    'thunderforest.com',
+    'maptiler.com',
+    'esri.com',
+    'arcgis.com',
+)
+MOTS_SURCOUCHE = (
+    'reference',
+    'label',
+    'hillshade',
+    'boundaries',
+    'transportation',
+    'overlay',
+    'places',
+    'lyrs=h',
+    'lyrs=r,',
+    'contours',
+)
 
 
 def fond_integre(url):
@@ -88,7 +147,9 @@ def fond_integre(url):
         for service, cle in SERVICES_ESRI.items():
             if '/' + service + '/mapserver' in u:
                 return cle
-    if 'tile.openstreetmap.org' in u or ('cartocdn.com' in u and 'voyager' in u):
+    if 'tile.openstreetmap.org' in u or (
+        'cartocdn.com' in u and 'voyager' in u
+    ):
         return 'osm'
     if 'cartocdn.com' in u and 'light_all' in u:
         return 'carto_clair'
@@ -96,7 +157,9 @@ def fond_integre(url):
 
 
 def est_fond_xyz(url):
-    """Vrai pour une couche XYZ qui est un fond de carte opaque (et non une surcouche)."""
+    """Vrai pour une couche XYZ qui est un fond de carte opaque (et non une
+    surcouche).
+    """
     u = (url or '').lower()
     if any(m in u for m in MOTS_SURCOUCHE):
         return False
@@ -131,10 +194,10 @@ def couleur(c):
 
 
 TIRETS = {
-    int(Qt.DashLine): '8 4',
-    int(Qt.DotLine): '2 4',
-    int(Qt.DashDotLine): '8 4 2 4',
-    int(Qt.DashDotDotLine): '8 4 2 4 2 4',
+    int(Qt.PenStyle.DashLine): '8 4',
+    int(Qt.PenStyle.DotLine): '2 4',
+    int(Qt.PenStyle.DashDotLine): '8 4 2 4',
+    int(Qt.PenStyle.DashDotDotLine): '8 4 2 4 2 4',
 }
 
 
@@ -176,23 +239,23 @@ def valeur_json(v):
     try:
         if hasattr(v, 'isNull') and v.isNull():
             return None
-    except Exception:
-        pass
+    except Exception as e:
+        journal('Valeur non lue (%s) : enregistrée comme texte.' % e)
     return str(v)
 
 
 def image_png(img):
     ba = QByteArray()
     buf = QBuffer(ba)
-    buf.open(QIODevice.WriteOnly)
+    buf.open(QIODevice.OpenModeFlag.WriteOnly)
     img.save(buf, 'PNG')
     buf.close()
     return bytes(ba)
 
 
 def png_vide(cote=20):
-    img = QImage(cote, cote, QImage.Format_ARGB32_Premultiplied)
-    img.fill(Qt.transparent)
+    img = QImage(cote, cote, QImage.Format.Format_ARGB32_Premultiplied)
+    img.fill(Qt.GlobalColor.transparent)
     return image_png(img)
 
 
@@ -202,7 +265,7 @@ def _contexte_rendu(painter, dpi, couche):
     try:
         ctx.setFlag(Qgis.RenderContextFlag.Antialiasing, True)
     except AttributeError:
-        ctx.setFlag(QgsRenderContext.Antialiasing, True)
+        ctx.setFlag(QgsRenderContext.Flag.Antialiasing, True)
     ec = QgsExpressionContext()
     ec.appendScopes(QgsExpressionContextUtils.globalProjectLayerScopes(couche))
     ctx.setExpressionContext(ec)
@@ -210,18 +273,20 @@ def _contexte_rendu(painter, dpi, couche):
 
 
 def rendre_marqueur(symbole, couche, echelle_px=2.0):
-    """Rend un symbole ponctuel QGIS en PNG. Retourne (octets, largeur, hauteur) en px écran."""
+    """Rend un symbole ponctuel QGIS en PNG. Retourne (octets, largeur,
+    hauteur) en px écran.
+    """
     taille = unite_vers_px(symbole.size(), symbole.sizeUnit(), 8.0) or 8.0
     cote_ecran = int(math.ceil(max(taille, 4.0) * 1.5 + 6))
     cote_ecran += cote_ecran % 2
     cote = int(cote_ecran * echelle_px)
     dpi = 96.0 * echelle_px
-    img = QImage(cote, cote, QImage.Format_ARGB32_Premultiplied)
+    img = QImage(cote, cote, QImage.Format.Format_ARGB32_Premultiplied)
     img.setDotsPerMeterX(int(round(dpi / 0.0254)))
     img.setDotsPerMeterY(int(round(dpi / 0.0254)))
-    img.fill(Qt.transparent)
+    img.fill(Qt.GlobalColor.transparent)
     p = QPainter(img)
-    p.setRenderHint(QPainter.Antialiasing, True)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     try:
         ctx = _contexte_rendu(p, dpi, couche)
         s = symbole.clone()
@@ -257,13 +322,27 @@ def style_polygone(symbole):
     for sl in _couches_symbole(symbole):
         t = sl.layerType()
         if t == 'SimpleFill':
-            if fond is None and _pen_int(sl.brushStyle()) != _pen_int(Qt.NoBrush):
+            if fond is None and _pen_int(sl.brushStyle()) != _pen_int(
+                Qt.BrushStyle.NoBrush
+            ):
                 fond = sl.color()
-            if trait is None and _pen_int(sl.strokeStyle()) != _pen_int(Qt.NoPen):
-                trait = (sl.strokeColor(), epaisseur_px(sl.strokeWidth(), sl.strokeWidthUnit()), sl.strokeStyle())
+            if trait is None and _pen_int(sl.strokeStyle()) != _pen_int(
+                Qt.PenStyle.NoPen
+            ):
+                trait = (
+                    sl.strokeColor(),
+                    epaisseur_px(sl.strokeWidth(), sl.strokeWidthUnit()),
+                    sl.strokeStyle(),
+                )
         elif t == 'SimpleLine':
-            if trait is None and _pen_int(sl.penStyle()) != _pen_int(Qt.NoPen):
-                trait = (sl.color(), epaisseur_px(sl.width(), sl.widthUnit()), sl.penStyle())
+            if trait is None and _pen_int(sl.penStyle()) != _pen_int(
+                Qt.PenStyle.NoPen
+            ):
+                trait = (
+                    sl.color(),
+                    epaisseur_px(sl.width(), sl.widthUnit()),
+                    sl.penStyle(),
+                )
         elif t == 'CentroidFill':
             continue
         elif 'Fill' in t:
@@ -275,11 +354,13 @@ def style_polygone(symbole):
                     c = QColor(symbole.color())
                 if not c.isValid():
                     c = QColor(128, 128, 128)
-                facteur = {'ShapeburstFill': 0.25, 'GradientFill': 0.7}.get(t, 0.3)
+                facteur = {'ShapeburstFill': 0.25, 'GradientFill': 0.7}.get(
+                    t, 0.3
+                )
                 c.setAlphaF(max(0.0, min(1.0, c.alphaF() * facteur)))
                 fond = c
                 if t == 'ShapeburstFill' and trait is None:
-                    trait = (QColor(sl.color()), 2.0, Qt.SolidLine)
+                    trait = (QColor(sl.color()), 2.0, Qt.PenStyle.SolidLine)
     if fond is None and trait is None:
         fond = symbole.color()
     st = {}
@@ -291,7 +372,12 @@ def style_polygone(symbole):
     if trait is not None:
         hx, a = couleur(trait[0])
         largeur = trait[1] if trait[1] is not None else 1.0
-        st.update(stroke=True, color=hx, opacity=round(a * op, 3), weight=round(max(largeur, 0.5), 2))
+        st.update(
+            stroke=True,
+            color=hx,
+            opacity=round(a * op, 3),
+            weight=round(max(largeur, 0.5), 2),
+        )
         da = TIRETS.get(_pen_int(trait[2]))
         if da:
             st['dashArray'] = da
@@ -306,12 +392,17 @@ def style_ligne(symbole):
     for sl in _couches_symbole(symbole):
         t = sl.layerType()
         if t == 'SimpleLine':
-            if _pen_int(sl.penStyle()) == _pen_int(Qt.NoPen):
+            if _pen_int(sl.penStyle()) == _pen_int(Qt.PenStyle.NoPen):
                 continue
             hx, a = couleur(sl.color())
             w = epaisseur_px(sl.width(), sl.widthUnit()) or 1.0
-            tr = {'color': hx, 'opacity': round(a * op, 3), 'weight': round(max(w, 0.5), 2),
-                  'lineCap': 'round', 'lineJoin': 'round'}
+            tr = {
+                'color': hx,
+                'opacity': round(a * op, 3),
+                'weight': round(max(w, 0.5), 2),
+                'lineCap': 'round',
+                'lineJoin': 'round',
+            }
             da = TIRETS.get(_pen_int(sl.penStyle()))
             if da:
                 tr['dashArray'] = da
@@ -324,20 +415,29 @@ def style_ligne(symbole):
                 c = symbole.color()
             hx, a = couleur(c)
             w = epaisseur_px(symbole.width(), symbole.widthUnit()) or 1.0
-            tr = {'color': hx, 'opacity': round(a * op, 3), 'weight': round(max(w, 0.5), 2),
-                  'lineCap': 'round', 'lineJoin': 'round'}
+            tr = {
+                'color': hx,
+                'opacity': round(a * op, 3),
+                'weight': round(max(w, 0.5), 2),
+                'lineCap': 'round',
+                'lineJoin': 'round',
+            }
             if t == 'MarkerLine':
                 tr['dashArray'] = '1 6'
                 tr['weight'] = max(tr['weight'], 3)
             traits.append(tr)
     if not traits:
         hx, a = couleur(symbole.color())
-        traits.append({'color': hx, 'opacity': round(a * op, 3), 'weight': 1.5})
+        traits.append(
+            {'color': hx, 'opacity': round(a * op, 3), 'weight': 1.5}
+        )
     return {'traits': traits}
 
 
 def style_point(symbole, couche, ressources, nom_fichier):
-    """Cercle simple -> cercle Leaflet ; tout autre symbole -> icône PNG rendue par QGIS."""
+    """Cercle simple -> cercle Leaflet ; tout autre symbole -> icône PNG rendue
+    par QGIS.
+    """
     couches_s = _couches_symbole(symbole)
     op = symbole.opacity()
     if len(couches_s) == 1 and couches_s[0].layerType() == 'SimpleMarker':
@@ -345,20 +445,21 @@ def style_point(symbole, couche, ressources, nom_fichier):
         forme = None
         try:
             from qgis.core import QgsSimpleMarkerSymbolLayerBase
+
             forme = QgsSimpleMarkerSymbolLayerBase.encodeShape(sl.shape())
-        except Exception:
-            pass
+        except Exception as e:
+            journal('Forme du symbole non lue (%s) : image utilisée.' % e)
         sans_dd = True
         try:
             sans_dd = not sl.dataDefinedProperties().hasActiveProperties()
-        except Exception:
-            pass
+        except Exception as e:
+            journal('Propriétés définies par les données non lues (%s).' % e)
         decale = False
         try:
             o = sl.offset()
-            decale = (o.x() != 0 or o.y() != 0)
-        except Exception:
-            pass
+            decale = o.x() != 0 or o.y() != 0
+        except Exception as e:
+            journal('Décalage du symbole non lu (%s).' % e)
         if forme == 'circle' and sans_dd and not decale:
             taille = unite_vers_px(sl.size(), sl.sizeUnit(), 6.0) or 6.0
             hx, a = couleur(sl.color())
@@ -366,11 +467,21 @@ def style_point(symbole, couche, ressources, nom_fichier):
             ep = epaisseur_px(sl.strokeWidth(), sl.strokeWidthUnit())
             if ep is None:
                 ep = 1.0
-            avec_trait = _pen_int(sl.strokeStyle()) != _pen_int(Qt.NoPen) and sa > 0
-            return {'type': 'cercle', 'radius': round(max(taille / 2.0, 1.5), 2),
-                    'fill': True, 'fillColor': hx, 'fillOpacity': round(a * op, 3),
-                    'stroke': bool(avec_trait), 'color': sx, 'opacity': round(sa * op, 3),
-                    'weight': round(max(ep, 0.4), 2) if avec_trait else 0}
+            avec_trait = (
+                _pen_int(sl.strokeStyle()) != _pen_int(Qt.PenStyle.NoPen)
+                and sa > 0
+            )
+            return {
+                'type': 'cercle',
+                'radius': round(max(taille / 2.0, 1.5), 2),
+                'fill': True,
+                'fillColor': hx,
+                'fillOpacity': round(a * op, 3),
+                'stroke': bool(avec_trait),
+                'color': sx,
+                'opacity': round(sa * op, 3),
+                'weight': round(max(ep, 0.4), 2) if avec_trait else 0,
+            }
     octets, w, h = rendre_marqueur(symbole, couche)
     ressources[nom_fichier] = octets
     return {'type': 'icone', 'url': nom_fichier, 'w': w, 'h': h}
@@ -395,37 +506,65 @@ def lire_etiquettes(couche):
             reglages = None
     if reglages is None or not reglages.fieldName:
         return None, None
-    texte = reglages.fieldName if reglages.isExpression else QgsExpression.quotedColumnRef(reglages.fieldName)
+    texte = (
+        reglages.fieldName
+        if reglages.isExpression
+        else QgsExpression.quotedColumnRef(reglages.fieldName)
+    )
     expr = QgsExpression(texte)
     if expr.hasParserError():
-        journal('Étiquettes de %s : expression non lue (%s)' % (couche.name(), expr.parserErrorString()), Qgis.Warning)
+        journal(
+            'Étiquettes de %s : expression non lue (%s)'
+            % (couche.name(), expr.parserErrorString()),
+            Qgis.MessageLevel.Warning,
+        )
         return None, None
     fmt = reglages.format()
     taille = unite_vers_px(fmt.size(), fmt.sizeUnit(), 12.0) or 12.0
     hx, _a = couleur(fmt.color())
-    st = {'couleur': hx, 'taille': round(max(taille, 7), 1), 'gras': bool(fmt.font().bold()),
-          'police': fmt.font().family()}
+    st = {
+        'couleur': hx,
+        'taille': round(max(taille, 7), 1),
+        'gras': bool(fmt.font().bold()),
+        'police': fmt.font().family(),
+    }
     tampon = fmt.buffer()
     if tampon.enabled():
         bx, _ba = couleur(tampon.color())
         bt = unite_vers_px(tampon.size(), tampon.sizeUnit(), 1.0) or 1.0
-        st['tampon'] = {'couleur': bx, 'taille': round(min(max(bt * 0.5, 1.0), 2.0), 1)}
+        st['tampon'] = {
+            'couleur': bx,
+            'taille': round(min(max(bt * 0.5, 1.0), 2.0), 1),
+        }
     try:
         if reglages.scaleVisibility:
             st['zmin'] = echelle_vers_zoom(reglages.minimumScale)
             st['zmax'] = echelle_vers_zoom(reglages.maximumScale)
-    except Exception:
-        pass
+    except Exception as e:
+        journal(
+            'Échelles des étiquettes non lues (%s) : étiquettes visibles à '
+            'toutes les échelles.' % e
+        )
     return st, expr
 
 
 # ------------------------------------------------------------------ export
-CHAMPS_TECHNIQUES = re.compile(r'^(fid|ogc_fid|objectid(_\d+)?|shape_leng|shape_length|shape_area|shape__length|shape__area)$', re.I)
+CHAMPS_TECHNIQUES = re.compile(
+    r'^(fid|ogc_fid|objectid(_\d+)?|shape_leng|shape_length|shape_area'
+    r'|shape__length|shape__area)$',
+    re.I,
+)
 
 
 def reparer_accents(v):
-    """Répare un texte lu avec le mauvais encodage (ex. « AbÃ©lÃ© » au lieu de « Abélé »)."""
-    if not isinstance(v, str) or not re.search('[ÃÂ][\x80-\xbf\u00a0-\u00bf\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u02c6\u02dc\u2013-\u203a\u20ac\u2122]', v):
+    """Répare un texte lu avec le mauvais encodage (ex. « AbÃ©lÃ© » au lieu de
+    « Abélé »).
+    """
+    if not isinstance(v, str) or not re.search(
+        '[ÃÂ][\x80-\xbf\u00a0-\u00bf\u0152\u0153\u0160\u0161\u0178'
+        '\u017d\u017e\u02c6\u02dc\u2013-\u203a\u20ac\u2122]',
+        v,
+    ):
         return v
     for codec in ('cp1252', 'latin-1'):
         try:
@@ -438,8 +577,11 @@ def reparer_accents(v):
 
 
 def champs_par_defaut(couche):
-    """Champs proposés dans les popups : tous sauf ceux masqués dans le formulaire
-    et les identifiants techniques (fid, OBJECTID, Shape_Length...)."""
+    """Champs proposés dans les popups.
+
+    Tous sauf ceux masqués dans le formulaire et les identifiants
+    techniques (fid, OBJECTID, Shape_Length...).
+    """
     out = []
     for i, f in enumerate(couche.fields()):
         if CHAMPS_TECHNIQUES.match(f.name()):
@@ -447,18 +589,37 @@ def champs_par_defaut(couche):
         try:
             if couche.editorWidgetSetup(i).type() == 'Hidden':
                 continue
-        except Exception:
-            pass
+        except Exception as e:
+            journal(
+                '%s : formulaire du champ %s non lu (%s).'
+                % (couche.name(), f.name(), e)
+            )
         out.append(f.name())
     return out
 
 
-def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, ressources, avertir, progression,
-                    tolerance_m=0.0, champs_sup=None):
-    """Exporte une couche vecteur. Retourne (définition, texte GeoJSON, rectangle WGS84)."""
+def exporter_couche(
+    couche,
+    cid,
+    reglage,
+    projet,
+    emprise_filtre,
+    precision,
+    ressources,
+    avertir,
+    progression,
+    tolerance_m=0.0,
+    champs_sup=None,
+):
+    """Exporte une couche vecteur. Retourne (définition, texte GeoJSON,
+    rectangle WGS84).
+    """
     geom = type_geom(couche)
     if geom is None:
-        avertir('%s : type de géométrie non pris en charge, couche ignorée.' % couche.name())
+        avertir(
+            '%s : type de géométrie non pris en charge, couche ignorée.'
+            % couche.name()
+        )
         return None, None, None
 
     renderer = couche.renderer()
@@ -475,13 +636,18 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
             if it.symbol() is None:
                 continue
             try:
-                if it.isCheckable() and not renderer.legendSymbolItemChecked(it.ruleKey()):
+                if it.isCheckable() and not renderer.legendSymbolItemChecked(
+                    it.ruleKey()
+                ):
                     continue
-            except Exception:
-                pass
+            except Exception as e:
+                journal('Classe de légende non vérifiée (%s) : gardée.' % e)
             elements.append(it)
     except Exception as e:
-        journal('%s : légende non lue (%s)' % (couche.name(), e), Qgis.Warning)
+        journal(
+            '%s : légende non lue (%s)' % (couche.name(), e),
+            Qgis.MessageLevel.Warning,
+        )
 
     styles, legende, cle_index = [], [], {}
     for i, it in enumerate(elements):
@@ -493,10 +659,17 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
             elif geom == 'line':
                 styles.append(style_ligne(sym))
             else:
-                styles.append(style_point(sym, couche, ressources, 'img/%s_m%d.png' % (cid, i)))
+                styles.append(
+                    style_point(
+                        sym, couche, ressources, 'img/%s_m%d.png' % (cid, i)
+                    )
+                )
             ressources[nom_img] = apercu_symbole(sym, couche, geom)
         except Exception as e:
-            journal('%s : symbole %d non converti (%s)' % (couche.name(), i, e), Qgis.Warning)
+            journal(
+                '%s : symbole %d non converti (%s)' % (couche.name(), i, e),
+                Qgis.MessageLevel.Warning,
+            )
             styles.append(_style_defaut(geom))
             ressources[nom_img] = png_vide()
         legende.append({'label': it.label() or '', 'img': nom_img})
@@ -504,27 +677,53 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
 
     repli = not styles
     if repli:
-        avertir('%s : symbologie non reconnue (%s), style par défaut utilisé.' % (couche.name(), renderer.type()))
+        avertir(
+            '%s : symbologie non reconnue (%s), style par défaut utilisé.'
+            % (couche.name(), renderer.type())
+        )
         styles = [_style_defaut(geom)]
         legende = []
 
     # Champs des popups
     noms_champs = couche.fields().names()
-    choisis = [n for n in (reglage.get('champs') if reglage.get('champs') is not None else champs_par_defaut(couche))
-               if n in noms_champs]
-    if reglage.get('titre_champ') in noms_champs and reglage.get('titre_champ') not in choisis:
+    choisis = [
+        n
+        for n in (
+            reglage.get('champs')
+            if reglage.get('champs') is not None
+            else champs_par_defaut(couche)
+        )
+        if n in noms_champs
+    ]
+    if (
+        reglage.get('titre_champ') in noms_champs
+        and reglage.get('titre_champ') not in choisis
+    ):
         choisis.insert(0, reglage.get('titre_champ'))
     idx_champs = [(n, couche.fields().indexOf(n)) for n in choisis]
     champs_def = [[n, couche.attributeDisplayName(i)] for n, i in idx_champs]
-    # Champs utilisés par les graphiques (exportés même s'ils ne sont pas dans la popup)
+    # Champs utilisés par les graphiques (exportés même s'ils ne sont pas dans
+    # la popup)
     gp = reglage.get('graph_popup') or {}
     graph_popup = None
     if gp.get('champs'):
         gch = [n for n in gp['champs'] if n in noms_champs]
         if gch:
-            graph_popup = {'type': gp.get('type') or 'barres',
-                           'champs': [[n, couche.attributeDisplayName(couche.fields().indexOf(n))] for n in gch]}
-    sup = list(champs_sup or []) + [n for n, _l in (graph_popup or {}).get('champs', [])]
+            graph_popup = {
+                'type': gp.get('type') or 'barres',
+                'champs': [
+                    [
+                        n,
+                        couche.attributeDisplayName(
+                            couche.fields().indexOf(n)
+                        ),
+                    ]
+                    for n in gch
+                ],
+            }
+    sup = list(champs_sup or []) + [
+        n for n, _l in (graph_popup or {}).get('champs', [])
+    ]
     for n in sup:
         if n in noms_champs and n not in choisis:
             choisis.append(n)
@@ -535,8 +734,9 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
     if reglage.get('etiquettes', True):
         etq, etq_expr = lire_etiquettes(couche)
 
-    # Rendu : contexte d'évaluation (avec un peintre factice, certains symboles en ont besoin)
-    img_fictive = QImage(16, 16, QImage.Format_ARGB32_Premultiplied)
+    # Rendu : contexte d'évaluation (avec un peintre factice, certains symboles
+    # en ont besoin)
+    img_fictive = QImage(16, 16, QImage.Format.Format_ARGB32_Premultiplied)
     peintre = QPainter(img_fictive)
     ctx = _contexte_rendu(peintre, 96.0, couche)
     ec = ctx.expressionContext()
@@ -556,13 +756,20 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
     xform = QgsCoordinateTransform(couche.crs(), WGS84, projet)
     tol = 0.0
     if tolerance_m and geom in ('line', 'polygon'):
-        tol = tolerance_m / 111320.0 if couche.crs().isGeographic() else float(tolerance_m)
+        tol = (
+            tolerance_m / 111320.0
+            if couche.crs().isGeographic()
+            else float(tolerance_m)
+        )
     requete = QgsFeatureRequest()
     if emprise_filtre is not None:
         try:
             requete.setFilterRect(emprise_filtre(couche))
         except Exception as e:
-            journal('%s : filtre d\'emprise ignoré (%s)' % (couche.name(), e), Qgis.Warning)
+            journal(
+                '%s : filtre d\'emprise ignoré (%s)' % (couche.name(), e),
+                Qgis.MessageLevel.Warning,
+            )
 
     total = max(couche.featureCount(), 1)
     morceaux = []
@@ -612,20 +819,34 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
             props['__s'] = s
             if modele_popup:
                 try:
-                    props['__p'] = QgsExpression.replaceExpressionText(modele_popup, ec)
-                except Exception:
-                    pass
+                    props['__p'] = QgsExpression.replaceExpressionText(
+                        modele_popup, ec
+                    )
+                except Exception as e:
+                    journal(
+                        'Infobulle QGIS non calculée pour une entité (%s) : '
+                        'popup standard.' % e
+                    )
             if etq_expr is not None:
                 v = valeur_json(etq_expr.evaluate(ec))
                 if v is not None and v != '':
-                    props['__l'] = reparer_accents(v if isinstance(v, str) else str(v))
+                    props['__l'] = reparer_accents(
+                        v if isinstance(v, str) else str(v)
+                    )
             gj = g.asJson(precision)
             if 'nan' in gj or 'inf' in gj:
                 ignores += 1
                 continue
             rect.combineExtentWith(g.boundingBox())
-            morceaux.append('{"type":"Feature","properties":%s,"geometry":%s}' % (
-                json.dumps(props, ensure_ascii=False, separators=(',', ':')), gj))
+            morceaux.append(
+                '{"type":"Feature","properties":%s,"geometry":%s}'
+                % (
+                    json.dumps(
+                        props, ensure_ascii=False, separators=(',', ':')
+                    ),
+                    gj,
+                )
+            )
     finally:
         renderer.stopRender(ctx)
         peintre.end()
@@ -634,7 +855,10 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
     if not morceaux:
         avertir('%s : aucune entité à exporter.' % couche.name())
     if ignores:
-        journal('%s : %d entités non dessinées dans QGIS (catégories décochées ou filtres) ignorées.' % (couche.name(), ignores))
+        journal(
+            '%s : %d entités non dessinées dans QGIS (catégories décochées '
+            'ou filtres) ignorées.' % (couche.name(), ignores)
+        )
 
     texte = '{"type":"FeatureCollection","features":[%s]}' % ','.join(morceaux)
 
@@ -645,14 +869,21 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
         'styles': styles,
         'legende': legende,
         'champs': champs_def,
-        'popup': bool(reglage.get('popup', True)) and (bool(champs_def) or bool(modele_popup)),
-        'titreChamp': reglage.get('titre_champ') if reglage.get('titre_champ') in noms_champs else None,
+        'popup': bool(reglage.get('popup', True))
+        and (bool(champs_def) or bool(modele_popup)),
+        'titreChamp': (
+            reglage.get('titre_champ')
+            if reglage.get('titre_champ') in noms_champs
+            else None
+        ),
         'masquerVides': bool(reglage.get('masquer_vides', True)),
         'recherche': bool(reglage.get('recherche', True)),
         'inverse': inverse,
         'graphPopup': graph_popup,
         'etiquette': etq,
-        'opacite': round(couche.opacity(), 3) if hasattr(couche, 'opacity') else 1,
+        'opacite': (
+            round(couche.opacity(), 3) if hasattr(couche, 'opacity') else 1
+        ),
         'visible': bool(reglage.get('visible', True)),
         'zmin': None,
         'zmax': None,
@@ -668,25 +899,51 @@ def exporter_couche(couche, cid, reglage, projet, emprise_filtre, precision, res
 
 def _style_defaut(geom):
     if geom == 'polygon':
-        return {'fill': True, 'fillColor': '#007AC2', 'fillOpacity': 0.35, 'stroke': True,
-                'color': '#00619B', 'weight': 1, 'opacity': 1}
+        return {
+            'fill': True,
+            'fillColor': '#007AC2',
+            'fillOpacity': 0.35,
+            'stroke': True,
+            'color': '#00619B',
+            'weight': 1,
+            'opacity': 1,
+        }
     if geom == 'line':
         return {'traits': [{'color': '#00619B', 'weight': 2, 'opacity': 1}]}
-    return {'type': 'cercle', 'radius': 5, 'fill': True, 'fillColor': '#007AC2', 'fillOpacity': 1,
-            'stroke': True, 'color': '#ffffff', 'weight': 1, 'opacity': 1}
+    return {
+        'type': 'cercle',
+        'radius': 5,
+        'fill': True,
+        'fillColor': '#007AC2',
+        'fillOpacity': 1,
+        'stroke': True,
+        'color': '#ffffff',
+        'weight': 1,
+        'opacity': 1,
+    }
 
 
 def definition_xyz(couche):
     """Couche de tuiles XYZ -> définition Leaflet."""
     try:
-        parts = QgsProviderRegistry.instance().decodeUri('wms', couche.source())
+        parts = QgsProviderRegistry.instance().decodeUri(
+            'wms', couche.source()
+        )
     except Exception:
         parts = {}
     url = parts.get('url') or ''
     if not url:
         return None
-    d = {'nom': couche.name(), 'url': url, 'opacite': round(couche.opacity(), 3) if hasattr(couche, 'opacity') else 1,
-         'attribution': couche.attribution() if hasattr(couche, 'attribution') else ''}
+    d = {
+        'nom': couche.name(),
+        'url': url,
+        'opacite': (
+            round(couche.opacity(), 3) if hasattr(couche, 'opacity') else 1
+        ),
+        'attribution': (
+            couche.attribution() if hasattr(couche, 'attribution') else ''
+        ),
+    }
     try:
         if parts.get('zmax'):
             d['zmax'] = int(parts['zmax'])
@@ -696,7 +953,11 @@ def definition_xyz(couche):
         pass
     if not d['attribution']:
         try:
-            d['attribution'] = couche.metadata().rights()[0] if couche.metadata().rights() else ''
+            d['attribution'] = (
+                couche.metadata().rights()[0]
+                if couche.metadata().rights()
+                else ''
+            )
         except Exception:
             d['attribution'] = ''
     return d
@@ -723,18 +984,29 @@ def signets_projet(projet):
     for b in signets:
         try:
             r = b.extent()
-            crs = r.crs() if hasattr(r, 'crs') and r.crs().isValid() else projet.crs()
-            r84 = QgsCoordinateTransform(crs, WGS84, projet).transformBoundingBox(QgsRectangle(r))
-            em = [[r84.yMinimum(), r84.xMinimum()], [r84.yMaximum(), r84.xMaximum()]]
+            crs = (
+                r.crs()
+                if hasattr(r, 'crs') and r.crs().isValid()
+                else projet.crs()
+            )
+            r84 = QgsCoordinateTransform(
+                crs, WGS84, projet
+            ).transformBoundingBox(QgsRectangle(r))
+            em = [
+                [r84.yMinimum(), r84.xMinimum()],
+                [r84.yMaximum(), r84.xMaximum()],
+            ]
             if all(math.isfinite(v) for pt in em for v in pt):
                 out.append({'nom': b.name() or 'Signet', 'emprise': em})
         except Exception as e:
-            journal('Signet ignoré (%s)' % e, Qgis.Warning)
+            journal('Signet ignoré (%s)' % e, Qgis.MessageLevel.Warning)
     return out
 
 
 def chemin_groupe(projet, couche):
-    """Chemin des groupes QGIS de la couche, par exemple 'Diagnostic/Équipements'."""
+    """Chemin des groupes QGIS de la couche, par exemple
+    'Diagnostic/Équipements'.
+    """
     n = projet.layerTreeRoot().findLayer(couche.id())
     noms = []
     p = n.parent() if n is not None else None
@@ -752,7 +1024,8 @@ def couche_visible(projet, couche):
 def exporter(projet, reglages, emprise_canevas=None, progression=None):
     """Exporte le projet en carte web.
 
-    reglages : dict (voir dialog.py) avec titre, sous_titre, sources, auteur, logo,
+    reglages : dict (voir dialog.py) avec titre, sous_titre, sources, auteur,
+    logo,
                fond, emprise ('canevas'|'couches'), filtrer_emprise, dossier,
                fichier_unique, geojson, precision, legende, controle_couches,
                echelle, bouton_emprise, couches {id: {...}}
@@ -763,7 +1036,7 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
 
     def avertir(m):
         avert.append(m)
-        journal(m, Qgis.Warning)
+        journal(m, Qgis.MessageLevel.Warning)
 
     def prog(texte, i, n):
         if progression is not None and progression(texte, i, n) is False:
@@ -777,22 +1050,31 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
         rect_c, crs_c = emprise_canevas
 
         def rect_dans_crs(couche):
-            return QgsCoordinateTransform(crs_c, couche.crs(), projet).transformBoundingBox(rect_c)
+            return QgsCoordinateTransform(
+                crs_c, couche.crs(), projet
+            ).transformBoundingBox(rect_c)
+
         filtre = rect_dans_crs
 
     ressources = {}
     donnees = {}
     defs = []
     tuiles = []
-    fonds_connus = []   # fonds intégrés présents dans le projet en XYZ
-    fonds_projet = []   # autres fonds XYZ du projet (Google, Bing...)
+    fonds_connus = []  # fonds intégrés présents dans le projet en XYZ
+    fonds_projet = []  # autres fonds XYZ du projet (Google, Bing...)
     rect_total = QgsRectangle()
     rect_total.setMinimal()
 
-    a_exporter = [c for c in couches_ordonnees(projet) if c.id() in choix and choix[c.id()].get('exporter', True)]
+    a_exporter = [
+        c
+        for c in couches_ordonnees(projet)
+        if c.id() in choix and choix[c.id()].get('exporter', True)
+    ]
     champs_graph = {}
     for g in reglages.get('graphiques') or []:
-        champs_graph.setdefault(g.get('couche'), []).extend([x for x in (g.get('categorie'), g.get('valeur')) if x])
+        champs_graph.setdefault(g.get('couche'), []).extend(
+            [x for x in (g.get('categorie'), g.get('valeur')) if x]
+        )
     cid_par_couche = {}
     if not a_exporter:
         raise ValueError('Aucune couche sélectionnée pour l\'export.')
@@ -800,28 +1082,60 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
     for k, couche in enumerate(a_exporter):
         reglage = choix.get(couche.id(), {})
         cid = 'c%d' % k
-        prog('Couche %d/%d : %s' % (k + 1, len(a_exporter), couche.name()), k, len(a_exporter))
+        prog(
+            'Couche %d/%d : %s' % (k + 1, len(a_exporter), couche.name()),
+            k,
+            len(a_exporter),
+        )
         if est_vecteur(couche):
+
             def p_couche(i, n, _k=k, _nom=couche.name()):
-                prog('Couche %d/%d : %s (%d entités)' % (_k + 1, len(a_exporter), _nom, i), _k, len(a_exporter))
+                prog(
+                    'Couche %d/%d : %s (%d entités)'
+                    % (_k + 1, len(a_exporter), _nom, i),
+                    _k,
+                    len(a_exporter),
+                )
+
             try:
-                d, texte, rect = exporter_couche(couche, cid, reglage, projet, filtre, precision,
-                                                 ressources, avertir, p_couche,
-                                                 tolerance_m=float(reglages.get('simplifier', 0) or 0),
-                                                 champs_sup=champs_graph.get(couche.id()))
+                d, texte, rect = exporter_couche(
+                    couche,
+                    cid,
+                    reglage,
+                    projet,
+                    filtre,
+                    precision,
+                    ressources,
+                    avertir,
+                    p_couche,
+                    tolerance_m=float(reglages.get('simplifier', 0) or 0),
+                    champs_sup=champs_graph.get(couche.id()),
+                )
             except ExportAnnule:
                 raise
             except Exception as e:
-                avertir('%s : erreur pendant l\'export (%s), couche ignorée.' % (couche.name(), e))
+                avertir(
+                    '%s : erreur pendant l\'export (%s), couche ignorée.'
+                    % (couche.name(), e)
+                )
                 continue
             if d is None:
                 continue
             mo = d['taille'] / 1048576.0
             if d['nb'] > 30000 or mo > 15:
-                avertir('%s : %d entités, %.0f Mo de données. La carte risque d\'être lente ou de ne pas '
-                        's\'afficher : utiliser l\'option de simplification (onglet Options), filtrer à '
-                        'l\'emprise ou ne pas exporter cette couche.' % (couche.name(), d['nb'], mo))
-            d['groupe'] = chemin_groupe(projet, couche) if reglages.get('groupes', True) else ''
+                avertir(
+                    '%s : %d entités, %.0f Mo de données. La carte risque '
+                    'd\'être lente ou de ne pas '
+                    's\'afficher : utiliser l\'option de simplification '
+                    '(onglet Options), filtrer à '
+                    'l\'emprise ou ne pas exporter cette couche.'
+                    % (couche.name(), d['nb'], mo)
+                )
+            d['groupe'] = (
+                chemin_groupe(projet, couche)
+                if reglages.get('groupes', True)
+                else ''
+            )
             defs.append(d)
             donnees[cid] = texte
             cid_par_couche[couche.id()] = cid
@@ -830,7 +1144,10 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
         elif est_xyz(couche):
             d = definition_xyz(couche)
             if d is None:
-                avertir('%s : adresse des tuiles non lue, couche ignorée.' % couche.name())
+                avertir(
+                    '%s : adresse des tuiles non lue, couche ignorée.'
+                    % couche.name()
+                )
                 continue
             if est_fond_xyz(d['url']):
                 cle = fond_integre(d['url'])
@@ -838,37 +1155,75 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
                     if cle not in fonds_connus:
                         fonds_connus.append(cle)
                 elif not any(p['url'] == d['url'] for p in fonds_projet):
-                    fonds_projet.append({'nom': d['nom'], 'url': d['url'], 'attribution': d.get('attribution') or ''})
-                journal('%s : fond de carte du projet, ajouté à la liste des fonds.' % couche.name())
+                    fonds_projet.append(
+                        {
+                            'nom': d['nom'],
+                            'url': d['url'],
+                            'attribution': d.get('attribution') or '',
+                        }
+                    )
+                journal(
+                    '%s : fond de carte du projet, ajouté à la liste des '
+                    'fonds.' % couche.name()
+                )
                 continue
             d['visible'] = bool(reglage.get('visible', True))
-            d['groupe'] = chemin_groupe(projet, couche) if reglages.get('groupes', True) else ''
+            d['groupe'] = (
+                chemin_groupe(projet, couche)
+                if reglages.get('groupes', True)
+                else ''
+            )
             if 'tile.openstreetmap.org' in d['url']:
-                avertir('%s : les serveurs tile.openstreetmap.org refusent les cartes ouvertes en local '
-                        '(message 403 Access blocked). Elle s\'affichera seulement une fois la carte '
-                        'publiée sur un serveur web ; sinon, utiliser le fond OpenStreetMap (CARTO Voyager).' % couche.name())
+                avertir(
+                    '%s : les serveurs tile.openstreetmap.org refusent les '
+                    'cartes ouvertes en local '
+                    '(message 403 Access blocked). Elle s\'affichera '
+                    'seulement une fois la carte '
+                    'publiée sur un serveur web ; sinon, utiliser le fond '
+                    'OpenStreetMap (CARTO Voyager).' % couche.name()
+                )
             tuiles.append(d)
         else:
-            avertir('%s : couche raster ou d\'un autre type, non prise en charge dans cette version.' % couche.name())
+            avertir(
+                '%s : couche raster ou d\'un autre type, non prise en charge '
+                'dans cette version.' % couche.name()
+            )
 
     if not defs and not tuiles:
-        raise ValueError('Aucune couche n\'a pu être exportée. Voir le journal "%s".' % TAG)
+        raise ValueError(
+            'Aucune couche n\'a pu être exportée. Voir le journal "%s".' % TAG
+        )
 
     # Emprise
     emprise = None
     if reglages.get('emprise') == 'canevas' and emprise_canevas is not None:
         rect_c, crs_c = emprise_canevas
         try:
-            r = QgsCoordinateTransform(crs_c, WGS84, projet).transformBoundingBox(rect_c)
-            emprise = [[r.yMinimum(), r.xMinimum()], [r.yMaximum(), r.xMaximum()]]
+            r = QgsCoordinateTransform(
+                crs_c, WGS84, projet
+            ).transformBoundingBox(rect_c)
+            emprise = [
+                [r.yMinimum(), r.xMinimum()],
+                [r.yMaximum(), r.xMaximum()],
+            ]
         except Exception as e:
-            avertir('Emprise du canevas non convertie (%s), emprise des couches utilisée.' % e)
-    if emprise is not None and not all(math.isfinite(v) for pt in emprise for v in pt):
+            avertir(
+                'Emprise du canevas non convertie (%s), emprise des couches '
+                'utilisée.' % e
+            )
+    if emprise is not None and not all(
+        math.isfinite(v) for pt in emprise for v in pt
+    ):
         emprise = None
     if emprise is None and not rect_total.isEmpty():
         r = rect_total
         if r.width() == 0 and r.height() == 0:
-            r = QgsRectangle(r.xMinimum() - 0.01, r.yMinimum() - 0.01, r.xMaximum() + 0.01, r.yMaximum() + 0.01)
+            r = QgsRectangle(
+                r.xMinimum() - 0.01,
+                r.yMinimum() - 0.01,
+                r.xMaximum() + 0.01,
+                r.yMaximum() + 0.01,
+            )
         emprise = [[r.yMinimum(), r.xMinimum()], [r.yMaximum(), r.xMaximum()]]
 
     # Logos
@@ -884,6 +1239,7 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
         with open(chemin, 'rb') as fh:
             ressources[rel] = fh.read()
         return rel
+
     logo_rel = copier_logo(reglages.get('logo'), 'logo')
     logo_d_rel = copier_logo(reglages.get('logo_droite'), 'logo_droite')
 
@@ -892,28 +1248,54 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
     for g in reglages.get('graphiques') or []:
         cid = cid_par_couche.get(g.get('couche'))
         if not cid:
-            avertir('Graphique « %s » : sa couche n\'est pas exportée, graphique ignoré.' % (g.get('titre') or ''))
+            avertir(
+                'Graphique « %s » : sa couche n\'est pas exportée, graphique '
+                'ignoré.' % (g.get('titre') or '')
+            )
             continue
-        agregat = g.get('agregat') if g.get('agregat') in ('nombre', 'somme', 'moyenne') else 'nombre'
+        agregat = (
+            g.get('agregat')
+            if g.get('agregat') in ('nombre', 'somme', 'moyenne')
+            else 'nombre'
+        )
         if agregat != 'nombre' and not g.get('valeur'):
             agregat = 'nombre'
-        graphiques.append({'titre': g.get('titre') or '', 'couche': cid, 'type': g.get('type') or 'barres',
-                           'categorie': g.get('categorie') or '', 'agregat': agregat, 'valeur': g.get('valeur') or '',
-                           'emprise': bool(g.get('emprise', True)), 'max': int(g.get('max', 10) or 10),
-                           'tri': bool(g.get('tri', True))})
+        graphiques.append(
+            {
+                'titre': g.get('titre') or '',
+                'couche': cid,
+                'type': g.get('type') or 'barres',
+                'categorie': g.get('categorie') or '',
+                'agregat': agregat,
+                'valeur': g.get('valeur') or '',
+                'emprise': bool(g.get('emprise', True)),
+                'max': int(g.get('max', 10) or 10),
+                'tri': bool(g.get('tri', True)),
+            }
+        )
 
     tuiles.reverse()  # du bas vers le haut pour l'empilement Leaflet
-    date_txt = date.today().strftime('%d/%m/%Y') if reglages.get('date', True) else ''
+    date_txt = (
+        date.today().strftime('%d/%m/%Y') if reglages.get('date', True) else ''
+    )
     auteur = (reglages.get('auteur') or '').strip()
     organisation = (reglages.get('organisation') or '').strip()
     carte = {
         'titre': reglages.get('titre') or '',
         'fonds': webgen.liste_fonds(
             reglages.get('fond', 'esri_topo'),
-            (None if reglages.get('fonds_proposes') is None else list(reglages['fonds_proposes']) + fonds_connus),
-            list(reglages.get('fonds_perso') or []) + fonds_projet),
+            (
+                None
+                if reglages.get('fonds_proposes') is None
+                else list(reglages['fonds_proposes']) + fonds_connus
+            ),
+            list(reglages.get('fonds_perso') or []) + fonds_projet,
+        ),
         'emprise': emprise,
-        'couches': [{k: v for k, v in d.items() if k not in ('nb', 'taille')} for d in defs],
+        'couches': [
+            {k: v for k, v in d.items() if k not in ('nb', 'taille')}
+            for d in defs
+        ],
         'tuiles': tuiles,
         'graphiques': graphiques,
         'options': {
@@ -929,10 +1311,14 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
             'panneauReplie': bool(reglages.get('panneau_replie', False)),
             'legendePos': reglages.get('legende_pos', 'bottomright'),
             'legendeRepliee': bool(reglages.get('legende_repliee', False)),
-            'legendeDansPanneau': bool(reglages.get('legende_dans_panneau', False)),
+            'legendeDansPanneau': bool(
+                reglages.get('legende_dans_panneau', False)
+            ),
             'miniPos': reglages.get('mini_pos', 'bottomleft'),
             'graphiquesPos': reglages.get('graphiques_pos', 'bottomleft'),
-            'graphiquesReplies': bool(reglages.get('graphiques_replies', False)),
+            'graphiquesReplies': bool(
+                reglages.get('graphiques_replies', False)
+            ),
         },
         'outils': {
             'pleinEcran': bool(reglages.get('o_plein_ecran', True)),
@@ -950,7 +1336,9 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
         },
         'sousTitre': reglages.get('sous_titre') or '',
         'accueil': bool(reglages.get('accueil', False)),
-        'signets': signets_projet(projet) if reglages.get('o_signets', True) else [],
+        'signets': (
+            signets_projet(projet) if reglages.get('o_signets', True) else []
+        ),
         'apropos': {
             'libelle': reglages.get('libelle_auteur') or 'Conception',
             'texte': reglages.get('description') or '',
@@ -984,9 +1372,18 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
 
     prog('Écriture des fichiers', len(a_exporter), len(a_exporter))
     parent = reglages.get('dossier') or os.path.expanduser('~')
-    dossier = webgen.preparer_dossier(parent, webgen.nom_dossier(reglages.get('titre')))
-    index = webgen.ecrire_site(dossier, DOSSIER_WEB, carte, entete, donnees, ressources,
-                               fichier_unique=bool(reglages.get('fichier_unique', False)),
-                               geojson_aussi=bool(reglages.get('geojson', False)))
+    dossier = webgen.preparer_dossier(
+        parent, webgen.nom_dossier(reglages.get('titre'))
+    )
+    index = webgen.ecrire_site(
+        dossier,
+        DOSSIER_WEB,
+        carte,
+        entete,
+        donnees,
+        ressources,
+        fichier_unique=bool(reglages.get('fichier_unique', False)),
+        geojson_aussi=bool(reglages.get('geojson', False)),
+    )
     journal('Carte web écrite : %s' % index)
     return index, avert
