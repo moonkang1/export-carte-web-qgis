@@ -67,6 +67,41 @@ def est_xyz(couche):
     return couche.providerType() == 'wms' and 'type=xyz' in couche.source()
 
 
+# Fonds de carte reconnus parmi les couches XYZ du projet : ils vont dans la liste des fonds
+# (un seul affiché à la fois) au lieu de s'empiler par-dessus le fond choisi.
+SERVICES_ESRI = {'world_topo_map': 'esri_topo', 'world_imagery': 'esri_imagerie',
+                 'world_light_gray_base': 'esri_gris'}
+HOTES_FONDS = ('arcgisonline.com', 'google.com', 'googleapis.com', 'virtualearth.net', 'openstreetmap.org',
+               'openstreetmap.fr', 'opentopomap.org', 'cartocdn.com', 'stadiamaps.com', 'mapbox.com',
+               'thunderforest.com', 'maptiler.com', 'esri.com', 'arcgis.com')
+MOTS_SURCOUCHE = ('reference', 'label', 'hillshade', 'boundaries', 'transportation', 'overlay', 'places',
+                  'lyrs=h', 'lyrs=r,', 'contours')
+
+
+def fond_integre(url):
+    """Clé du fond intégré équivalent à une adresse de tuiles, ou None."""
+    u = (url or '').lower()
+    if any(m in u for m in MOTS_SURCOUCHE):
+        return None
+    if 'arcgisonline.com' in u:
+        for service, cle in SERVICES_ESRI.items():
+            if '/' + service + '/mapserver' in u:
+                return cle
+    if 'tile.openstreetmap.org' in u or ('cartocdn.com' in u and 'voyager' in u):
+        return 'osm'
+    if 'cartocdn.com' in u and 'light_all' in u:
+        return 'carto_clair'
+    return None
+
+
+def est_fond_xyz(url):
+    """Vrai pour une couche XYZ qui est un fond de carte opaque (et non une surcouche)."""
+    u = (url or '').lower()
+    if any(m in u for m in MOTS_SURCOUCHE):
+        return False
+    return bool(fond_integre(u)) or any(h in u for h in HOTES_FONDS)
+
+
 def unite_vers_px(valeur, unite, defaut=None):
     """Convertit une taille QGIS en pixels écran (approximatif)."""
     try:
@@ -728,6 +763,8 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
     donnees = {}
     defs = []
     tuiles = []
+    fonds_connus = []   # fonds intégrés présents dans le projet en XYZ
+    fonds_projet = []   # autres fonds XYZ du projet (Google, Bing...)
     rect_total = QgsRectangle()
     rect_total.setMinimal()
 
@@ -773,6 +810,15 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
             d = definition_xyz(couche)
             if d is None:
                 avertir('%s : adresse des tuiles non lue, couche ignorée.' % couche.name())
+                continue
+            if est_fond_xyz(d['url']):
+                cle = fond_integre(d['url'])
+                if cle:
+                    if cle not in fonds_connus:
+                        fonds_connus.append(cle)
+                elif not any(p['url'] == d['url'] for p in fonds_projet):
+                    fonds_projet.append({'nom': d['nom'], 'url': d['url'], 'attribution': d.get('attribution') or ''})
+                journal('%s : fond de carte du projet, ajouté à la liste des fonds.' % couche.name())
                 continue
             d['visible'] = bool(reglage.get('visible', True))
             d['groupe'] = chemin_groupe(projet, couche) if reglages.get('groupes', True) else ''
@@ -841,8 +887,10 @@ def exporter(projet, reglages, emprise_canevas=None, progression=None):
     organisation = (reglages.get('organisation') or '').strip()
     carte = {
         'titre': reglages.get('titre') or '',
-        'fonds': webgen.liste_fonds(reglages.get('fond', 'esri_topo'), reglages.get('fonds_proposes'),
-                                    reglages.get('fonds_perso')),
+        'fonds': webgen.liste_fonds(
+            reglages.get('fond', 'esri_topo'),
+            (None if reglages.get('fonds_proposes') is None else list(reglages['fonds_proposes']) + fonds_connus),
+            list(reglages.get('fonds_perso') or []) + fonds_projet),
         'emprise': emprise,
         'couches': [{k: v for k, v in d.items() if k not in ('nb', 'taille')} for d in defs],
         'tuiles': tuiles,
