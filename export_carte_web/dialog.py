@@ -101,14 +101,14 @@ def completer(reglages):
     r.update(reglages_personnels())
     reglages = dict(reglages or {})
     if reglages and 'version_reglages' not in reglages:
-        # Réglages de la version 1.0 : ces champs n'avaient pas été choisis
+        # Réglages enregistrés par une préversion : ces champs n'avaient pas été choisis
         for k in ('auteur', 'organisation', 'simplifier', 'logo'):
             if not reglages.get(k):
                 reglages.pop(k, None)
     r.update(reglages)
     # Valeurs par défaut d'anciennes versions, jamais choisies par l'utilisateur
     if hashlib.sha1((r.get('organisation') or '').encode('utf-8')).hexdigest() == '07b1d1691e23705131ea75bae5f8ccbff82791cf':
-        r['organisation'] = ''  # ancienne valeur par défaut de la version 1.1
+        r['organisation'] = ''  # ancienne valeur par défaut d'une préversion
     if int(reglages.get('version_reglages', 0) or 0) < 3 and r.get('libelle_auteur') == 'Réalisée par':
         r['libelle_auteur'] = 'Conception'
     return r

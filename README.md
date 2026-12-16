@@ -13,7 +13,7 @@ Copyright (c) 2026 Mounkang Souloukna. Logiciel libre sous licence GNU GPL v2 ou
 
 ## Installation
 
-1. Télécharger `export_carte_web_1.3.2.zip` dans l'onglet [Releases](../../releases).
+1. Télécharger `export_carte_web_1.0.0.zip` dans l'onglet [Releases](../../releases).
 2. QGIS > Extensions > Installer/Gérer les extensions > Installer depuis un ZIP.
 3. L'extension apparaît dans le menu Internet > Export Carte Web et dans la barre d'outils Internet.
 

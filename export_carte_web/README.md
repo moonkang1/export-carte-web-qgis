@@ -14,7 +14,7 @@ Souloukna » dans l'attribution de la carte, et les balises `generator` et `copy
 ## Installation
 
 1. QGIS > Extensions > Installer/Gérer les extensions > Installer depuis un ZIP.
-2. Choisir `export_carte_web_1.3.2.zip`, puis Installer l'extension.
+2. Choisir `export_carte_web_1.0.0.zip`, puis Installer l'extension.
 3. L'extension apparaît dans le menu Internet > Export Carte Web et dans la barre d'outils Internet (icône projection conique).
 
 ## Utilisation
@@ -50,7 +50,7 @@ page sur d'autres projets (onglet Export).
 
 - Panneau latéral à onglets (disposition par défaut) : Couches, Légende, Graphiques, Signets, À propos.
   Il se replie d'un clic ; sur téléphone il s'ouvre par le bouton en haut à droite. La disposition à panneaux
-  flottants de la version 1.2 reste disponible (onglet Mise en page).
+  flottants reste disponible (onglet Mise en page).
 - Table attributaire (bouton tableau) : tri par colonne, filtre sur un champ ou sur tous, limite à
   l'emprise visible, filtre appliqué à la carte, export CSV (Excel) et GeoJSON des lignes filtrées ; un clic
   sur une ligne zoome sur l'entité et ouvre sa popup.
